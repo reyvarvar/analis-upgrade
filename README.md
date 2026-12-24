@@ -29,11 +29,11 @@ Model lama (baseline) memakai hingga 10 laga dan smoothing setara 5 laga rata-ra
 
 ## Backtest tanpa API
 
-Gunakan Node 22.18+ dan jalankan `npm run backtest -- musim1.json musim2.json`. Satu file per liga per musim, termasuk laga awal untuk riwayat. Format berupa array baris `[["2026-08-21","Tim A","Tim B",3,0]]` atau JSON musim dari [OpenFootball](https://github.com/openfootball/football.json). Pakai nama tim konsisten. Set TRACE_DATE ke tanggal YYYY-MM-DD untuk detail. Data dengan tanggal yang sama tidak saling digunakan. Skor lebih rendah lebih baik untuk log loss, Brier 1X2 dan Brier Over 2,5. Tanpa harga pasar historis, pengujian ini tidak mengukur keuntungan.
+Gunakan Node 22.18+ dan jalankan `npm run backtest -- musim1.json musim2.json`. Satu file per liga per musim, termasuk laga awal untuk riwayat. Format berupa array baris `[["2026-08-21","Tim A","Tim B",3,0]]` atau JSON musim dari [OpenFootball](https://github.com/openfootball/football.json). Pakai nama tim konsisten. Set TRACE_DATE ke tanggal YYYY-MM-DD untuk detail. Data dengan tanggal yang sama tidak saling digunakan. Skor lebih rendah lebih baik untuk log loss, Brier 1X2 dan Brier Over 2,5. Jika harga tidak tersedia, pengujian hanya mengukur prediksi skor dan hasil.
 
 ## Seleksi pasar eksperimental
 
-Hanya 1X2 dan total 2,5 dari bookmaker yang cocok, maksimal 90 menit sejak pembaruan. Kedua model harus mencapai 55%, selisih model maksimal 10 poin persentase dan peluang terendah minimal 3 poin di atas 100/odds. Urutkan dengan EV (%) = peluang terendah (%) × odds − 100. Maksimal satu kandidat, jika tidak ada tampilkan Lewati. Dua model memakai data yang sama, sehingga kesepakatan bukan bukti independen. Ambang belum divalidasi terhadap riwayat harga.
+Hanya 1X2 dan total 2,5 dari bookmaker yang cocok, maksimal 90 menit sejak pembaruan. Kedua model harus mencapai 55%, selisih model maksimal 10 poin persentase dan peluang terendah minimal 3 poin di atas 100/odds. Urutkan dengan EV (%) = peluang terendah (%) × odds − 100. Maksimal satu kandidat, jika tidak ada tampilkan Lewati. Dua model memakai data yang sama, sehingga kesepakatan bukan bukti independen. Ambang eksperimental ini tidak menjamin keuntungan.
 
 ## Ulasan lokal DeepSeek
 
@@ -46,3 +46,7 @@ Batas kumulatif lokal 0–500 percobaan dalam folder .local-analysis/usage/deeps
 Mode `npm run review -- PL 123 gemini` meminta Gemini 3.5 Flash-Lite mencari berita melalui Google Search. Mode `npm run review -- PL 123 dual` juga mengirim potongan teks berita ke DeepSeek bersama statistik. Tautan sumber ada di keluaran terminal. Jika Gemini tidak mengembalikan sumber, proses berhenti. Periksa tanggal dan isi sumber sendiri. Kutipan belum menjamin akurasi setiap klaim. Data tersebut hanya untuk ulasan dan tidak dipakai dalam backtest maupun penilaian otomatis.
 
 Aktifkan hanya jika proyek Gemini API memiliki akses Search dan anggaran tersendiri. Isi GEMINI_API_KEY serta GEMINI_REQUEST_LIMIT=1 untuk percobaan pertama (maksimal 10 permintaan lokal). Satu permintaan dapat menjalankan beberapa pencarian. Mode ini tidak termasuk dalam batas DeepSeek. Biarkan nol bila ragu. Kedua API diuji dengan respons simulasi, tanpa kredensial aktif.
+
+### Uji harga historis
+
+Tambahkan kolom keenam opsional pada setiap baris JSON, misalnya `{"home":2.1,"draw":3.4,"away":3.5,"over25":1.9,"under25":1.9}`. Hanya gunakan harga desimal sebelum kickoff untuk pertandingan dan garis yang sesuai. Program menghitung jumlah pertandingan yang memiliki harga, yang dilewati, hit, serta perubahan unit dan ROI simulasi per pasar dengan bobot satu unit per kandidat. Harga penutupan tidak selalu tersedia pada waktu pengguna melakukan analisis.

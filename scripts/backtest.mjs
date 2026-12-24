@@ -1,3 +1,4 @@
+import { findBestTarget } from '../src/lib/math/valueFinder.ts';
 import { ratedGoals } from '../src/lib/math/ratings.ts';
 // Node >=22.18. Each input file must describe one season and competition.
 import { readFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ function season(path) {
         .filter((m) => m.score?.ft)
         .map((m) => [m.date, m.team1, m.team2, ...m.score.ft]);
   const seen = new Set();
-  return rows.map(([date, h, a, x, y], id) => {
+  return rows.map(([date, h, a, x, y, odds], id) => {
     const key = JSON.stringify([date, h, a]);
     if (
       seen.has(key) ||
@@ -32,6 +33,7 @@ function season(path) {
     return {
       id,
       utcDate: date,
+      odds,
       homeTeam: team(h),
       awayTeam: team(a),
       score: { fullTime: { home: x, away: y } },
@@ -64,6 +66,8 @@ if (!files.length)
 for (const file of files) {
   const games = season(file);
   const results = {};
+  const picks = [];
+  let priced = 0;
   for (const match of games) {
     // Date-only sources: exclude the entire day. Never pass the target score.
     const fixture = {
@@ -76,8 +80,10 @@ for (const file of files) {
     const base = estimate(prior, fixture);
     if (!base) continue;
     const variants = { baseline: base, combined: ratedGoals(prior, fixture) };
+    const models = {};
     for (const [label, e] of Object.entries(variants)) {
       const model = runPoissonModel(e.homeGoals, e.awayGoals);
+      models[label] = model;
       const p = Object.values(model.probabilities).map((n) => n / 100);
       const { home: x, away: y } = match.score.fullTime;
       const actual = x > y ? 0 : x === y ? 1 : 2;
@@ -92,6 +98,46 @@ for (const file of files) {
       if (process.env.TRACE_DATE === fixture.utcDate)
         console.log(label, fixture.homeTeam.name, fixture.awayTeam.name, row);
     }
+    if (
+      match.odds &&
+      ['home', 'draw', 'away', 'over25', 'under25'].some(
+        (k) => Number.isFinite(match.odds[k]) && match.odds[k] > 1,
+      )
+    ) {
+      priced++;
+      const [pick] = findBestTarget(
+        models.combined,
+        models.baseline,
+        match.odds,
+      );
+      if (!pick) continue;
+      const { home: x, away: y } = match.score.fullTime;
+      const won = {
+        homeWin: x > y,
+        awayWin: x < y,
+        draw: x === y,
+        over: x + y > 2.5,
+        under: x + y < 2.5,
+      }[pick.market];
+      picks.push({ market: pick.market, won, net: won ? pick.odds - 1 : -1 });
+    }
+  }
+  if (priced) {
+    console.log('Priced', priced, 'skipped', priced - picks.length);
+    const groups = ['all', 'homeWin', 'draw', 'awayWin', 'over', 'under'].map(
+      (key) => {
+        const rows = picks.filter((r) => key === 'all' || r.market === key);
+        const units = rows.reduce((sum, r) => sum + r.net, 0);
+        return {
+          key,
+          n: rows.length,
+          hits: rows.filter((r) => r.won).length,
+          units: +units.toFixed(2),
+          roi: rows.length ? +((100 * units) / rows.length).toFixed(2) : null,
+        };
+      },
+    );
+    console.table(groups.filter((g) => g.n));
   }
   if (!Object.keys(results).length) throw Error('No eligible games');
   console.log(
