@@ -9,7 +9,7 @@ Analisis pra-pertandingan untuk tujuh kompetisi. Jalankan di Node.js 22 dengan n
 3. Jalankan `npm run dev` lalu buka http://localhost:3000.
 4. Untuk pengujian, jalankan `npm run build` lalu `npm test`. Server uji memakai data simulasi dan key dummy.
 
-Next.js membutuhkan runtime server untuk route API. Tidak ada panggilan DeepSeek. Jangan menaruh key di variabel NEXT_PUBLIC atau berkas frontend.
+Next.js membutuhkan runtime server untuk route API. Dashboard tidak memanggil AI berbayar. Jangan menaruh key di variabel NEXT_PUBLIC atau berkas frontend.
 
 ## Pemakaian API per proses server
 
@@ -34,3 +34,9 @@ Gunakan Node 22.18+ dan jalankan `npm run backtest -- musim1.json musim2.json`. 
 ## Seleksi pasar eksperimental
 
 Hanya 1X2 dan total 2,5 dari bookmaker yang cocok, maksimal 90 menit sejak pembaruan. Kedua model harus mencapai 55%, selisih model maksimal 10 poin persentase dan peluang terendah minimal 3 poin di atas 100/odds. Urutkan dengan EV (%) = peluang terendah (%) × odds − 100. Maksimal satu kandidat, jika tidak ada tampilkan Lewati. Dua model memakai data yang sama, sehingga kesepakatan bukan bukti independen. Ambang belum divalidasi terhadap riwayat harga.
+
+## Ulasan lokal DeepSeek
+
+Jalankan server di port 3000. Di terminal kedua, gunakan `npm run review -- PL 123 preview` dengan ID pertandingan asli dari /api/matches?league=PL. Preview tetap memanggil analisis olahraga biasa. Untuk AI, isi DEEPSEEK_API_KEY dan atur DEEPSEEK_REQUEST_LIMIT=5 di .env.local lalu jalankan `npm run review -- PL 123 deepseek`. Hasil muncul di terminal. Tidak ada endpoint AI publik. Jangan masukkan key ke Git.
+
+Batas kumulatif lokal 0–500 percobaan dalam folder .local-analysis/usage/deepseek, termasuk percobaan gagal. Simpan folder tersebut. Input JSON maksimum 4800 byte dan output maksimum 350 token, tanpa thinking. Cadangan konservatif $0,006 per percobaan pada tarif Flash Desember 2026. Ini pembatas jumlah panggilan, bukan jaminan tagihan. Folder lain, reset, perubahan harga dan pemakaian orang lain tidak tercakup. Cache satu jam untuk input identik. Ringkasan AI tidak memengaruhi angka atau keputusan.

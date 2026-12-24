@@ -64,6 +64,7 @@ export async function POST(request: Request) {
   return Response.json({
     match: {
       matchId: id,
+      kickoff: match.utcDate,
       leagueCode: code,
       homeTeam: match.homeTeam.name,
       awayTeam: match.awayTeam.name,
