@@ -20,7 +20,7 @@ function season(path) {
         .filter((m) => m.score?.ft)
         .map((m) => [m.date, m.team1, m.team2, ...m.score.ft]);
   const seen = new Set();
-  return rows.map(([date, h, a, x, y, odds], id) => {
+  return rows.map(([date, h, a, x, y, odds, cards], id) => {
     const key = JSON.stringify([date, h, a]);
     if (
       seen.has(key) ||
@@ -35,6 +35,7 @@ function season(path) {
       id,
       utcDate: date,
       odds,
+      cards,
       homeTeam: team(h),
       awayTeam: team(a),
       score: { fullTime: { home: x, away: y } },
@@ -80,6 +81,13 @@ for (const file of files) {
     const prior = history(games, fixture);
     const base = estimate(prior, fixture);
     if (!base) continue;
+    // A red card in a prior league fixture is not proof of a current suspension.
+    const prevCards = [fixture.homeTeam.id, fixture.awayTeam.id].map((id) => {
+      const last = prior.find(
+        (m) => m.homeTeam.id === id || m.awayTeam.id === id,
+      );
+      return last.cards?.[last.homeTeam.id === id ? 'HR' : 'AR'];
+    });
     const variants = { baseline: base, combined: ratedGoals(prior, fixture) };
     const models = {};
     for (const [label, e] of Object.entries(variants)) {
@@ -95,6 +103,15 @@ for (const file of files) {
         total: x + y,
         over: model.overUnder.over25 / 100,
       };
+      if (
+        label === 'combined' &&
+        prevCards.every((n) => Number.isInteger(n) && n >= 0)
+      ) {
+        const key = prevCards.some((n) => n > 0)
+          ? 'previousRed'
+          : 'noPreviousRed';
+        (results[key] ??= []).push(row);
+      }
       (results[label] ??= []).push(row);
       if (process.env.TRACE_DATE === fixture.utcDate)
         console.log(label, fixture.homeTeam.name, fixture.awayTeam.name, row);
@@ -127,6 +144,8 @@ for (const file of files) {
         models.baseline,
         match.odds,
       );
+      if (process.env.TRACE_DATE === fixture.utcDate)
+        console.log('market and selection', ref, pick ?? 'skip');
       if (!pick) continue;
       const { home: x, away: y } = match.score.fullTime;
       const won = {

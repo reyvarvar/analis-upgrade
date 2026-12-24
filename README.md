@@ -54,3 +54,9 @@ Tambahkan kolom keenam opsional pada setiap baris JSON, misalnya `{"home":2.1,"d
 ## Pembanding pasar
 
 Pasar menormalkan kebalikan harga desimal pada grup lengkap 1X2 atau total 2,5 secara terpisah. Gabungan adalah pembanding eksploratif (75% pasar, 25% model musim), tidak menentukan kandidat. Backtest menampilkan market dan blend untuk laga dengan kedua grup harga lengkap. Bandingkan ukuran sampel sebelum menarik kesimpulan. Bobot ini belum diuji prospektif.
+
+### Kartu merah dan format CSV
+
+Untuk arsip Football-Data.co.uk per musim, jalankan `python scripts/football_csv.py E0.csv musim.json` dengan nama keluaran baru, lalu `npm run backtest -- musim.json`. Konverter memakai kolom harga penutupan Bet365 dan kartu HR/AR berdasarkan nama, karena posisi kolom berubah antar musim. Format JSON mendukung objek ketujuh seperti `{"HR":0,"AR":1}`.
+
+previousRed berarti minimal satu tim menerima kartu merah pada laga liga terakhirnya sebelum tanggal prediksi. noPreviousRed berarti keduanya nol. Jika data tidak tersedia, pertandingan tidak masuk kedua kelompok. Ini diagnostik observasional untuk model Elo + gol, bukan bukti pemain tertentu absen atau penyebab kekalahan. Data kartu laga yang diuji tidak digunakan untuk memprediksi laga itu sendiri.
