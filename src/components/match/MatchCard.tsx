@@ -337,7 +337,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
   const max1x2 = Math.max(homeWinPct, drawPct, awayWinPct);
 
   const bestPickReason = bestPick
-    ? `Model aktif ${bestPickProbability.toFixed(2)}% · Form ${bestPick.baselineProbability.toFixed(2)}% · Impas ${(100/bestPickOdds).toFixed(2)}%. EV model terendah ${bestPick.evPercent.toFixed(2)}%. EV ini teoretis. Uji 57 kandidat Premier League 2025/26 dengan harga penutupan menghasilkan −11,29 unit (1 unit per kandidat).`
+    ? `Model aktif ${bestPickProbability.toFixed(2)}% · Form ${bestPick.baselineProbability.toFixed(2)}% · Impas ${(100/bestPickOdds).toFixed(2)}%. EV model terendah ${bestPick.evPercent.toFixed(2)}%. EV ini teoretis. Pada uji Premier League 2025/26, simulasi model gabungan dengan 30 kandidat menghasilkan −6,92 unit. Harga aktual bisa berbeda.`
     : '';
 
   const primaryTheme = awayWinPct > homeWinPct && awayWinPct > drawPct ? awayTheme : homeTheme;
@@ -511,6 +511,16 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                   </span>
                 </div>
 
+                <section className="rounded-xl bg-[#191C24] p-4 space-y-2 text-sm">
+                  <h4 className="font-semibold">Prediksi awal · tanpa AI berbayar</h4>
+                  <p className="text-zinc-200">
+                    {homeShort} {homeWinPct.toFixed(1)}% · Seri {drawPct.toFixed(1)}% · {awayShort} {awayWinPct.toFixed(1)}%
+                  </p>
+                  <p className="text-zinc-400">
+                    {max1x2 < 50 ? 'Tidak ada hasil dengan peluang mayoritas.' : 'Peluang tertinggi tetap mengandung ketidakpastian.'}
+                    {' '}Peluang kedua tim mencetak gol {bttsYesPct.toFixed(1)}%. Belum memperhitungkan susunan pemain.
+                  </p>
+                </section>
                 <section className="rounded-xl bg-[#191C24] p-4 space-y-3 text-sm">
                   <h4 className="font-semibold">Form kompetisi musim ini · terbaru di kiri</h4>
                   {(['home','away'] as const).map(side => (
@@ -524,7 +534,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                       })}
                     </div>
                   ))}
-                  <p className="text-xs text-zinc-400">W menang · D seri · L kalah. Model memakai seluruh hasil valid musim ini. Form 5 dan 10 laga untuk perbandingan. Tanda — berarti odds tidak tersedia.</p>
+                  <p className="text-xs text-zinc-400">W menang · D seri · L kalah. Model memakai {analysis.priorMatches} laga liga yang telah selesai.{analysis.raw ? ' Estimasi gol menggabungkan Elo musim berjalan dan regresi yang memperhitungkan musim sebelumnya.' : ' Regresi lintas musim tidak diterapkan.'} Form 5 dan 10 laga untuk perbandingan. Tanda — berarti odds tidak tersedia.</p>
                 </section>
 
                 <section className="rounded-xl border border-zinc-700 p-4 text-sm space-y-3">
@@ -537,7 +547,8 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                       </tr></thead>
                       <tbody>{[
                         {label:'Form',p:analysis.baseline.probabilities,total:analysis.baseline.over25},
-                        {label:'Elo + gol',p:model.probabilities,total:over25Pct},
+                        ...(analysis.raw ? [{label:'Elo awal',p:analysis.raw.probabilities,total:analysis.raw.over25}] : []),
+                        {label:'Model aktif',p:model.probabilities,total:over25Pct},
                         {label:'Pasar',p:analysis.reference.market,total:analysis.reference.marketOver},
                         {label:'Gabungan',p:analysis.reference.probabilities,total:analysis.reference.over25},
                       ].map(({label,p,total}) => (
@@ -549,7 +560,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                       ))}</tbody>
                     </table>
                   </div>
-                  <p className="text-xs text-zinc-400">Gabungan memakai 75% peluang pasar setelah normalisasi dan 25% model Elo + gol. Seleksi kandidat hanya memakai dua model statistik.</p>
+                  <p className="text-xs text-zinc-400">Gabungan memakai 75% peluang pasar setelah normalisasi dan 25% model aktif. Seleksi kandidat hanya memakai dua model statistik.</p>
                   <details className="text-xs text-zinc-300">
                     <summary className="cursor-pointer">Ulasan AI lokal · ID {match.id}</summary>
                     <p className="my-2">Di terminal proyek, jalankan pratinjau tanpa panggilan AI. Ganti preview dengan deepseek, gemini atau dual setelah mengatur batas biaya.</p>
@@ -569,7 +580,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                   <div>
                     <p className="text-xs font-bold tracking-widest text-zinc-400 uppercase mb-2.5 flex items-center gap-1.5">
                       <Target className="w-4 h-4" style={{ color: primaryTheme.textOnDark }} />
-                      Kandidat utama
+                      Kandidat simulasi · aturan belum terbukti
                     </p>
                     <button
                       type="button"
@@ -625,7 +636,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                             ) : (
                               <>
                                 <PlusCircle className="w-4 h-4" />
-                                Ambil Pick
+                                Catat simulasi
                               </>
                             )}
                           </span>

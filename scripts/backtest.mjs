@@ -37,6 +37,7 @@ for (const file of files) {
   const games = season(file);
   const results = {};
   const picks = [];
+  const legacy = [];
   let priced = 0;
   for (const match of games) {
     // Date-only sources: exclude the entire day. Never pass the target score.
@@ -102,7 +103,8 @@ for (const file of files) {
         (k) => Number.isFinite(match.odds[k]) && match.odds[k] > 1,
       )
     ) {
-      const ref = reference(models.combined, match.odds);
+      const active = models.pooled ?? models.combined;
+      const ref = reference(active, match.odds);
       if (ref.probabilities && ref.over25 !== null) {
         const row = results.combined.at(-1);
         for (const [key, values, over] of [
@@ -119,27 +121,47 @@ for (const file of files) {
         }
       }
       priced++;
-      const [pick] = findBestTarget(
+      const candidates = findBestTarget(active, models.baseline, match.odds);
+      const [pick] = candidates;
+      const [old] = findBestTarget(
         models.combined,
         models.baseline,
         match.odds,
       );
       if (process.env.TRACE_DATE === fixture.utcDate)
         console.log('market and selection', ref, pick ?? 'skip');
-      if (!pick) continue;
       const { home: x, away: y } = match.score.fullTime;
-      const won = {
-        homeWin: x > y,
-        awayWin: x < y,
-        draw: x === y,
-        over: x + y > 2.5,
-        under: x + y < 2.5,
-      }[pick.market];
-      picks.push({ market: pick.market, won, net: won ? pick.odds - 1 : -1 });
+      for (const [selection, list] of [
+        [old, legacy],
+        [pick, picks],
+      ]) {
+        if (!selection) continue;
+        const won = {
+          homeWin: x > y,
+          awayWin: x < y,
+          draw: x === y,
+          over: x + y > 2.5,
+          under: x + y < 2.5,
+        }[selection.market];
+        list.push({
+          market: selection.market,
+          won,
+          net: won ? selection.odds - 1 : -1,
+        });
+      }
     }
   }
   if (priced) {
-    console.log('Priced', priced, 'skipped', priced - picks.length);
+    console.log(
+      'Priced',
+      priced,
+      'skipped',
+      priced - picks.length,
+      'old n/hits/net',
+      legacy.length,
+      legacy.filter((r) => r.won).length,
+      legacy.reduce((s, r) => s + r.net, 0).toFixed(2),
+    );
     const groups = ['all', 'homeWin', 'draw', 'awayWin', 'over', 'under'].map(
       (key) => {
         const rows = picks.filter((r) => key === 'all' || r.market === key);

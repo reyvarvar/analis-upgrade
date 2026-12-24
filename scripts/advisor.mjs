@@ -133,6 +133,8 @@ export async function review(
   const input = {
     match,
     form: a.form,
+    modelVersion: a.modelVersion,
+    priorMatches: a.priorMatches,
     active: {
       probabilities: a.poisson.probabilities,
       over25: a.poisson.overUnder.over25,

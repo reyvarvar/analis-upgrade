@@ -1,6 +1,6 @@
 import type { MatchData } from '@/types/match';
 
-type RecordPair = [number, number];
+type RecordPair = number[];
 export interface SeasonModel {
   trainedThrough: number;
   rows: number;
@@ -52,7 +52,7 @@ export function design(
 ) {
   const year = seasonYear(fixture.utcDate);
   const prev = seasons[year - 1];
-  if (!prev || Object.keys(prev).length !== 20) return null;
+  if (!prev || Object.keys(prev).length !== 20 || Object.values(prev).some(pair=>pair.length!==2 || !pair.every(Number.isFinite))) return null;
   const home = club(fixture.homeTeam.name),
     away = club(fixture.awayTeam.name);
   if (!home || !away || home === away || (!prev[home] && !prev[away]))

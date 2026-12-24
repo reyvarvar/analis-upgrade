@@ -1,3 +1,5 @@
+import { predictSeason, adjustedGoals } from '@/lib/math/seasonModel';
+import fit from '@/lib/math/pl.json';
 import { reference } from '@/lib/math/market';
 import { ratedGoals } from '@/lib/math/ratings';
 import { getMatches, leagues, upcoming } from '@/lib/api/footballData';
@@ -39,7 +41,13 @@ export async function POST(request: Request) {
       422,
     );
   const rated = ratedGoals(prior, match);
-  const poisson = runPoissonModel(rated.homeGoals, rated.awayGoals);
+  const projection =
+    code === 'PL' ? predictSeason(prior, match, rated, fit) : null;
+  const active = adjustedGoals(rated, projection);
+  const poisson = runPoissonModel(active.homeGoals, active.awayGoals);
+  const raw = projection
+    ? runPoissonModel(rated.homeGoals, rated.awayGoals)
+    : null;
   let odds = null;
   try {
     const list = await getOddsForLeague(LEAGUE_TO_ODDS_SPORT[code]);
@@ -72,7 +80,15 @@ export async function POST(request: Request) {
       awayTeam: match.awayTeam.name,
     },
     analysis: {
-      dataSource: 'Football-Data · ' + code + ' · Elo + Poisson',
+      modelVersion: projection ? 'pl-poisson-v2' : 'elo-v1',
+      priorMatches: prior.length,
+      raw: raw
+        ? { probabilities: raw.probabilities, over25: raw.overUnder.over25 }
+        : null,
+      dataSource:
+        'Football-Data · ' +
+        code +
+        (projection ? ' · Elo + regresi Poisson' : ' · Elo + Poisson'),
       oddsSource: odds ? odds.bookmaker + ' (UK)' : 'Odds tidak tersedia',
       form: { home: sample.home, away: sample.away },
       expectedGoals: poisson.expectedGoals,
