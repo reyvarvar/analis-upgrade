@@ -9,6 +9,7 @@ import {
 } from '@/lib/journal';
 
 export function Journal() {
+  const [now, setNow] = useState(Date.now);
   const [items, setItems] = useState<Entry[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -23,10 +24,12 @@ export function Journal() {
       }
     };
     load();
+    const timer = setInterval(() => setNow(Date.now()), 60000);
     window.addEventListener('journal-change', load);
     window.addEventListener('journal-error', error);
     window.addEventListener('storage', load);
     return () => {
+      clearInterval(timer);
       window.removeEventListener('journal-change', load);
       window.removeEventListener('journal-error', error);
       window.removeEventListener('storage', load);
@@ -37,7 +40,7 @@ export function Journal() {
   const leagues = Array.from(
     new Set(
       rows
-        .filter((e) => !e.result && Date.parse(e.kickoff) < Date.now())
+        .filter((e) => !e.result && Date.parse(e.kickoff) < now)
         .map((e) => e.league),
     ),
   );

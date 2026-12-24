@@ -32,16 +32,19 @@ export default function Home() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [reload, setReload] = useState(0);
 
-  useEffect(() => {
-    // Batalkan respons liga lama agar tidak menimpa pilihan baru.
-    const control = new AbortController();
+  function reset() {
     setLoading(true);
     setError(null);
     setMatches([]);
     setSelectedId(null);
+  }
+  useEffect(() => {
+    // Batalkan respons liga lama agar tidak menimpa pilihan baru.
+    const control = new AbortController();
     fetch('/api/matches?league=' + league, { signal: control.signal })
       .then(async (response) => {
         const body = await response.json().catch(() => null);
+        if (control.signal.aborted) return;
         if (!response.ok) throw new Error(body?.error || 'Gagal mengambil jadwal.');
         setMatches(body?.matches || []);
         setLoading(false);
@@ -95,7 +98,7 @@ export default function Home() {
             <span className="sr-only">Pilih liga</span>
             <select
               value={league}
-              onChange={(e) => setLeague(e.target.value)}
+              onChange={(e) => {reset(); setLeague(e.target.value);}}
               className="h-12 w-full rounded-xl border border-[#2A2D38] bg-[#181A22] px-3 text-base text-white"
             >
               {LEAGUES.map((l) => (
@@ -127,7 +130,7 @@ export default function Home() {
             <p className="text-rose-100">{error}</p>
             <button
               type="button"
-              onClick={() => setReload((n) => n + 1)}
+              onClick={() => {reset(); setReload((n) => n + 1);}}
               className="mt-4 inline-flex items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-700"
             >
               <RefreshCw className="h-4 w-4" aria-hidden /> Muat ulang

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useSyncExternalStore, useRef, useState } from 'react';
 import { teamKeys, personalKeys, readTeam, localConfig } from '@/lib/teamKeys.mjs';
 
 const labels: Record<string, string> = {
@@ -12,14 +12,11 @@ const labels: Record<string, string> = {
 
 export function ApiSetup() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [local, setLocal] = useState(false);
+  const local = useSyncExternalStore(() => () => {}, () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), () => false);
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
   const [limit, setLimit] = useState('150');
 
-  useEffect(() => {
-    setLocal(['localhost', '127.0.0.1', '[::1]'].includes(location.hostname));
-  }, []);
   if (!local || process.env.NODE_ENV !== 'development') return null;
 
   function field(name: string) {
