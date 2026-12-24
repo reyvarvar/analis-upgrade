@@ -52,6 +52,8 @@ test('Concurrent requests share league and odds. Reject 3.5 as 2.5', async () =>
   for (const r of responses) {
     const { analysis: x } = await r.json();
     assert.equal(x.modelVersion,'elo-v2-prior');
+    assert.equal(x.ratingFallback, false);
+    assert.match(x.dataSource, /379\/380 laga/);
     assert.ok(x.odds.updatedAt.h2h);
     assert.equal(x.odds.bookmaker, 'Mock 1');
     assert.equal(x.odds.markets.totals, null);
@@ -89,6 +91,8 @@ test('Wrong kickoff has no odds, valid 2.5 survives on legacy endpoint', async (
 test('Stale prices are excluded', async () => {
   const { analysis } = await (await analyze('BL1')).json();
   assert.equal(analysis.modelVersion,'elo-v2');
+  assert.equal(analysis.ratingFallback, true);
+  assert.match(analysis.dataSource, /Rating cadangan/);
   assert.equal(Object.hasOwn(analysis, 'decision'), false);
   assert.equal(analysis.odds, null);
 });

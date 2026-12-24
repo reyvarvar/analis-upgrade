@@ -96,3 +96,23 @@ test('Exclude earlier results on the same UTC day and regress prior ratings',()=
   assert.equal(carryOver(table)(5).elo,table.get(5).elo*0.7);
   assert.equal(carryOver(table)(8).elo,-40);
 });
+
+import { previousSeasonSample } from '../src/lib/previousSeason.ts';
+
+test('Prior season requires 95% league coverage and adequate history for every club', () => {
+  for (const clubs of [18, 20]) {
+    const teams = Array.from({length:clubs}, (_, id) => ({id:id+1}));
+    // Each round removes one match per club at home and one away.
+    const games = Array.from({length:clubs-1}, (_, round) =>
+      teams.map((homeTeam, i) => ({
+        homeTeam, awayTeam:teams[(i+round+1)%clubs], stage:'REGULAR_SEASON',
+      }))).flat();
+    const minimum = Math.ceil(games.length * 0.95);
+    const enough = rows => previousSeasonSample(rows, clubs).enough;
+    assert.equal(enough(games.slice(1)), true);
+    assert.equal(enough(games.slice(0, minimum)), true);
+    const short = games.slice(0, minimum-1);
+    assert.equal(enough([...short, games[0], {...games.at(-1), stage:'PLAYOFFS'}]), false);
+    assert.equal(enough(games.filter((m,i) => m.homeTeam.id !== 1 || i >= 4*clubs)), false);
+  }
+});

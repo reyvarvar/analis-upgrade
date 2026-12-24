@@ -58,7 +58,15 @@ global.fetch = async (input) => {
   if (url.searchParams.has("season")) {
     if (!path.includes("/PL/")) return new Response(null, {status:403});
     const year=Number(url.searchParams.get("season"));
-    return Response.json({matches:Array.from({length:380},(_,i)=>({...history[i%12],id:1000+i,utcDate:year+"-12-10T12:00:00Z"}))});
+    const teams = Array.from({length:20}, (_, i) => ({id:i+1, name:'Club '+i}));
+    const matches = teams.flatMap(homeTeam => teams
+      .filter(awayTeam => homeTeam !== awayTeam)
+      .map(awayTeam => ({
+        ...history[0], homeTeam, awayTeam, stage:'REGULAR_SEASON',
+        id:1000 + homeTeam.id * 20 + awayTeam.id,
+        utcDate:year + '-12-10T12:00:00Z',
+      })));
+    return Response.json({matches:matches.slice(0,379)});
   }
   if (path.includes('/CL/')) return new Response(null, { status: 429 });
   if (path === '/v4/matches')

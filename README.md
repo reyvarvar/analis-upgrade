@@ -15,7 +15,7 @@ Next.js membutuhkan runtime server untuk route API. Analisis gratis tidak memang
 
 ## Model aktif per 24 Desember 2026
 
-Untuk PL, SA, BL1, PD dan FL1, analisis pertama per liga meminta satu musim sebelumnya. Hasil sukses disimpan 24 jam, tetap dalam batas bersama 10 panggilan per menit. Server membawa 70% rating lama jika tersedia 380 laga reguler (306 di Jerman dan Prancis). Tim promosi mendapat prior yang lebih rendah. Jika akses ditolak atau data kurang, Elo mulai dari awal dan PL memakai bobot v2 bila tersedia. Buka perbandingan model untuk melihat sumbernya. CL dan PPL hanya memakai Elo musim berjalan.
+Untuk PL, SA, BL1, PD dan FL1, analisis pertama per liga meminta satu musim sebelumnya. Hasil sukses disimpan 24 jam, tetap dalam batas bersama 10 panggilan per menit. Server membawa 70% rating lama jika tersedia minimal 95% laga reguler unik (361 dari 380 atau 291 dari 306 di Jerman dan Prancis). Setiap klub musim lalu harus punya minimal 90% jadwalnya, yaitu 35 dari 38 atau 31 dari 34 laga. Tim promosi mendapat prior yang lebih rendah. Jika akses ditolak atau data kurang, Elo mulai dari awal dan PL memakai bobot v2 bila tersedia. Peringatan **Rating cadangan** tampil langsung saat data musim lalu tidak memadai. CL dan PPL hanya memakai Elo musim berjalan.
 
 Uji ulang memakai [CSV Football-Data](https://www.football-data.co.uk/data.php) sampai 21 Desember 2026. PL memakai 2022/23–2026/27, liga lain 2024/25–2026/27. Musim terakhir masih parsial. Laga yang sama digunakan untuk membandingkan setiap varian. Log loss lebih rendah lebih baik. Kolom tembakan hanya eksperimen offline.
 

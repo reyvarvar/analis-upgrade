@@ -1,3 +1,4 @@
+import { previousSeasonSample } from '@/lib/previousSeason';
 import fallback from '@/lib/math/plFallback.json';
 import { predictSeason, adjustedGoals, seasonYear } from '@/lib/math/seasonModel';
 import fit from '@/lib/math/pl.json';
@@ -41,9 +42,19 @@ export async function POST(request: Request) {
       422,
     );
   const carry = ['PL', 'PD', 'SA', 'BL1', 'FL1'].includes(code);
-  const old = carry ? history(await getPreviousSeason(code, seasonYear(match.utcDate)), match) : [];
-  const expected = ['BL1', 'FL1'].includes(code) ? 306 : 380;
-  const previous = old.length === expected ? finalRatings(old) : null;
+  const season = carry
+    ? previousSeasonSample(
+        history(await getPreviousSeason(code, seasonYear(match.utcDate)), match),
+        ['BL1', 'FL1'].includes(code) ? 18 : 20,
+      )
+    : null;
+  const previous = season?.enough ? finalRatings(season.games) : null;
+  const ratingFallback = Boolean(season && !previous);
+  const ratingSource = !season
+    ? 'Rating musim berjalan'
+    : previous
+      ? 'Termasuk musim lalu (' + season.games.length + '/' + season.expected + ' laga)'
+      : 'Rating cadangan · Data musim lalu tidak tersedia atau belum cukup merata. Elo hanya memakai musim berjalan.';
   const rated = ratedGoals(prior, match, undefined, undefined, previous);
   const projection =
     code === 'PL' ? predictSeason(prior, match, rated, previous ? fit : fallback) : null;
@@ -92,7 +103,8 @@ export async function POST(request: Request) {
         'Football-Data · ' +
         code +
         (projection ? ' · Elo + regresi Poisson' : ' · Elo + Poisson') +
-        (previous ? ' · termasuk musim lalu' : ' · rating musim berjalan'),
+        ' · ' + ratingSource,
+      ratingFallback,
       oddsSource: odds ? odds.bookmaker + ' (UK)' : 'Odds tidak tersedia',
       form: { home: sample.home, away: sample.away },
       expectedGoals: poisson.expectedGoals,

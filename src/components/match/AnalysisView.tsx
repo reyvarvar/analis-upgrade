@@ -20,6 +20,7 @@ export interface Analysis {
   priorMatches: number;
   raw: { probabilities: Probabilities; over25: number } | null;
   dataSource: string;
+  ratingFallback: boolean;
   oddsSource: string;
   form: { home: Form; away: Form };
   poisson: PoissonAnalysis;
@@ -119,6 +120,11 @@ export function AnalysisView({
 
   return (
     <div className="space-y-5">
+      {a.ratingFallback && (
+        <p role="status" className="rounded-xl border border-amber-800 bg-amber-950/30 p-3 text-sm text-amber-200">
+          <strong>Rating cadangan.</strong> Data musim lalu belum cukup. Elo hanya memakai hasil musim berjalan.
+        </p>
+      )}
       <section>
         <h3 className="text-xl font-bold leading-snug text-white sm:text-2xl">{headline}</h3>
         <p className="mt-1 text-sm text-zinc-400">
