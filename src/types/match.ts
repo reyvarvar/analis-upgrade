@@ -26,7 +26,6 @@ export interface MatchData {
     extraTime?: { home: number | null; away: number | null };
     penalties?: { home: number | null; away: number | null };
   };
-  odds?: MarketOdds;
   analysis?: PoissonAnalysis;
 }
 
@@ -39,39 +38,6 @@ export interface TeamInfo {
   venue?: string;
 }
 
-/**
- * Odds dari bookmaker
- */
-export interface MarketOdds {
-  matchId: string;
-  bookmaker: string;
-  h2h?: {
-    home: number;
-    draw: number;
-    away: number;
-  };
-  totals?: {
-    over: number;
-    under: number;
-    line: number; // e.g., 2.5
-  };
-  spreads?: {
-    home: { handicap: number; odds: number };
-    away: { handicap: number; odds: number };
-  };
-  btts?: {
-    yes: number;
-    no: number;
-  };
-}
-
-export interface LikelyScore {
-  score: string;
-  homeGoals: number;
-  awayGoals: number;
-  probability: number;
-  outcome?: string;
-}
 /**
  * Hasil analisis Poisson (distribusi)
  */
@@ -128,48 +94,3 @@ export interface TargetPick {
   evPercent: number;
 }
 
-/**
- * Statistik pemain untuk player props
- */
-export interface PlayerProp {
-  playerId: number;
-  playerName: string;
-  teamId: number;
-  teamName: string;
-
-  // Goals dan assists
-  goals: number;
-  assists: number;
-
-  // Shots
-  shots: number;
-  shotsOnTarget: number;
-
-  // Passing
-  passes: number;
-  keyPasses: number;
-
-  // Defense
-  tackles: number;
-  interceptions: number;
-
-  // Discipline
-  yellowCards: number;
-  redCards: number;
-
-  // Overall rating
-  rating: number;
-}
-
-/**
- * Data format untuk parlay slip
- */
-export interface ParlaySlipData {
-  matchId: string;
-  homeTeam: string;
-  awayTeam: string;
-  picks: TargetPick[];
-  totalOdds: number;
-  stake: number;
-  potentialPayout: number;
-}

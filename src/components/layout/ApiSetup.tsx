@@ -6,7 +6,6 @@ import { teamKeys, personalKeys, readTeam, localConfig } from '@/lib/teamKeys.mj
 const labels: Record<string, string> = {
   FOOTBALL_DATA_KEY: 'Football-Data.org · wajib untuk jadwal',
   ODDS_API_KEY: 'The Odds API · opsional',
-  API_FOOTBALL_KEY: 'API-Football · cadangan',
   DEEPSEEK_API_KEY: 'DeepSeek',
   GEMINI_API_KEY: 'Gemini',
 };
@@ -60,7 +59,7 @@ export function ApiSetup() {
           <h2 className="text-xl font-bold">API bola tim</h2>
           <button onClick={() => dialog.current?.close()}>Tutup</button>
         </div>
-        <p className="my-3 text-sm text-zinc-300">Isi manual atau impor file tim. Hanya tiga key bola yang dibaca.</p>
+        <p className="my-3 text-sm text-zinc-300">Isi manual atau impor file tim. Hanya dua key bola yang dibaca.</p>
         <input type="file" aria-label="Impor konfigurasi tim" className="w-full text-sm"
           onChange={async e => {
             const file = e.target.files?.[0];
@@ -70,7 +69,7 @@ export function ApiSetup() {
               if (file.size > 16384) throw Error('Pilih file konfigurasi kecil, maksimal 16 KB.');
               const team = readTeam(await file.text());
               if (!dialog.current?.open) return;
-              setKeys(old => ({...old, ODDS_API_KEY: '', API_FOOTBALL_KEY: '', ...team}));
+              setKeys(old => ({...old, ODDS_API_KEY: '', ...team}));
               setMessage('Key bola berhasil dibaca. Simpan konfigurasi untuk menggunakannya.');
             } catch (error) { setMessage((error as Error).message); }
           }} />

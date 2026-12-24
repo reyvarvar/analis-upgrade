@@ -1,4 +1,4 @@
-export const teamKeys = ['FOOTBALL_DATA_KEY', 'ODDS_API_KEY', 'API_FOOTBALL_KEY'];
+export const teamKeys = ['FOOTBALL_DATA_KEY', 'ODDS_API_KEY'];
 export const personalKeys = ['DEEPSEEK_API_KEY', 'GEMINI_API_KEY'];
 
 function token(value) {
