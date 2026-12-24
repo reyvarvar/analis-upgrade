@@ -337,7 +337,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
   const max1x2 = Math.max(homeWinPct, drawPct, awayWinPct);
 
   const bestPickReason = bestPick
-    ? `Model aktif ${bestPickProbability.toFixed(2)}% · Form ${bestPick.baselineProbability.toFixed(2)}% · Impas ${(100/bestPickOdds).toFixed(2)}%. EV model terendah ${bestPick.evPercent.toFixed(2)}%. EV ini teoretis. Uji 58 kandidat Premier League 2025/26 dengan harga penutupan menghasilkan −10,41 unit (1 unit per kandidat).`
+    ? `Model aktif ${bestPickProbability.toFixed(2)}% · Form ${bestPick.baselineProbability.toFixed(2)}% · Impas ${(100/bestPickOdds).toFixed(2)}%. EV model terendah ${bestPick.evPercent.toFixed(2)}%. EV ini teoretis. Uji 57 kandidat Premier League 2025/26 dengan harga penutupan menghasilkan −11,29 unit (1 unit per kandidat).`
     : '';
 
   const primaryTheme = awayWinPct > homeWinPct && awayWinPct > drawPct ? awayTheme : homeTheme;

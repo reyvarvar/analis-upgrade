@@ -24,6 +24,18 @@ export function ratedGoals(
   let homeSum = 0,
     awaySum = 0,
     n = 0;
+  // Multiple games can share a kickoff. Freeze league means for the entire
+  // timestamp, so the order of unrelated fixtures in a provider feed is immaterial.
+  let batchTime = -Infinity,
+    batchHome = 0,
+    batchAway = 0,
+    batchSize = 0;
+  function flush() {
+    homeSum += batchHome;
+    awaySum += batchAway;
+    n += batchSize;
+    batchHome = batchAway = batchSize = 0;
+  }
   function forecast(h: Rating, a: Rating) {
     const home = (homeSum + 15) / (n + 10),
       away = (awaySum + 12) / (n + 10);
@@ -38,6 +50,11 @@ export function ratedGoals(
     };
   }
   for (const m of [...games].reverse()) {
+    const timestamp = Date.parse(m.utcDate);
+    if (timestamp !== batchTime) {
+      flush();
+      batchTime = timestamp;
+    }
     const h = get(m.homeTeam.id),
       a = get(m.awayTeam.id);
     const x = m.score!.fullTime!.home!,
@@ -56,9 +73,10 @@ export function ratedGoals(
     a.defence -= hx;
     a.attack += ax;
     h.defence -= ax;
-    homeSum += x;
-    awaySum += y;
-    n++;
+    batchHome += x;
+    batchAway += y;
+    batchSize++;
   }
+  flush();
   return forecast(get(fixture.homeTeam.id), get(fixture.awayTeam.id));
 }

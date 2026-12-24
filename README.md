@@ -60,3 +60,15 @@ Pasar menormalkan kebalikan harga desimal pada grup lengkap 1X2 atau total 2,5 s
 Untuk arsip Football-Data.co.uk per musim, jalankan `python scripts/football_csv.py E0.csv musim.json` dengan nama keluaran baru, lalu `npm run backtest -- musim.json`. Konverter memakai kolom harga penutupan Bet365 dan kartu HR/AR berdasarkan nama, karena posisi kolom berubah antar musim. Format JSON mendukung objek ketujuh seperti `{"HR":0,"AR":1}`.
 
 previousRed berarti minimal satu tim menerima kartu merah pada laga liga terakhirnya sebelum tanggal prediksi. noPreviousRed berarti keduanya nol. Jika data tidak tersedia, pertandingan tidak masuk kedua kelompok. Ini diagnostik observasional untuk model Elo + gol, bukan bukti pemain tertentu absen atau penyebab kekalahan. Data kartu laga yang diuji tidak digunakan untuk memprediksi laga itu sendiri.
+
+## Catatan evaluasi 24 Desember 2026
+
+Data uji dari [arsip CSV](https://github.com/Lonjedzeke/football-model/tree/main/data), e0_2425.csv, e0_2526.csv, e0_2627.csv hingga 21 Desember 2026. Pengujian per tanggal mengecualikan seluruh pertandingan hari yang sama. Pada aplikasi dengan waktu kickoff lengkap, pertandingan lebih awal yang telah selesai bisa ikut dihitung. Model memperbarui rata-rata liga setelah semua laga yang memiliki waktu sama diproses.
+
+| Liga Inggris | Laga uji | 1X2 form | Elo + gol | Pasar | Gabungan | Kandidat benar/total | Unit simulasi |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 2024/25 | 330 | 161 | 169 | 182 | 176 | 28/53 | −1,17 |
+| 2025/26 | 330 | 160 | 157 | 163 | 161 | 24/57 | −11,29 |
+| 2026/27 sebagian | 110 | 51 | 51 | 53 | 53 | 12/20 | +4,63 |
+
+Hasil bersifat eksploratif. Musim 2024/25 termasuk data pemilihan model dan hasil 2026/27 sudah pernah diperiksa. Gabungan memakai harga penutupan yang mungkin berbeda dari harga saat analisis. Tidak ada pemakaian AI dalam evaluasi ini.
