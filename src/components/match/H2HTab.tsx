@@ -35,15 +35,7 @@ export function H2HTab({ match }: H2HTabProps) {
     setLoading(true);
     try {
       const homeTeamId = match.homeTeam.id;
-      const awayTeamId = match.awayTeam.id;
-      const homeTeamName = match.homeTeam.name;
-      const awayTeamName = match.awayTeam.name;
-
-      const res = await fetch(
-        `/api/h2h?homeTeamId=${homeTeamId}&awayTeamId=${awayTeamId}&homeTeamName=${encodeURIComponent(
-          homeTeamName
-        )}&awayTeamName=${encodeURIComponent(awayTeamName)}`
-      );
+      const res = await fetch(`/api/h2h?league=${match.competition?.code}&matchId=${match.id}`);
 
       if (!res.ok) {
         setH2hMatches([]);
@@ -89,7 +81,7 @@ export function H2HTab({ match }: H2HTabProps) {
       {/* Stats Summary */}
       <div className="bg-slate-900 rounded-lg p-4">
         <h3 className="text-sm font-semibold text-slate-300 mb-3">
-          Riwayat 5 Pertemuan Terakhir
+          Pertemuan di kompetisi musim ini
         </h3>
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="bg-slate-800 rounded p-3">
@@ -116,10 +108,10 @@ export function H2HTab({ match }: H2HTabProps) {
       ) : h2hMatches.length === 0 ? (
         <div className="text-center py-8 bg-slate-900 rounded-lg p-6">
           <p className="text-sm text-amber-400 font-semibold mb-2">
-            🔒 Premium API Required
+            Belum ada riwayat yang tersedia
           </p>
           <p className="text-xs text-slate-400">
-            Head-to-head data tidak tersedia dengan free tier API.
+            Hanya hasil kompetisi musim ini yang digunakan.
           </p>
         </div>
       ) : (

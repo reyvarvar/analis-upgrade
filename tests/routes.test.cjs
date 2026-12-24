@@ -1,0 +1,96 @@
+// Run npm run build first. Node 20+.
+const { test, after, before } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const port = String(20000 + (process.pid % 20000));
+const base = 'http://127.0.0.1:' + port;
+const server = spawn(
+  process.execPath,
+  [
+    '-r',
+    './tests/mocks.cjs',
+    'node_modules/next/dist/bin/next',
+    'start',
+    '-H',
+    '127.0.0.1',
+    '-p',
+    port,
+  ],
+  {
+    env: { ...process.env, FOOTBALL_DATA_KEY: 'test', ODDS_API_KEY: 'test' },
+    stdio: 'inherit',
+  },
+);
+after(() => server.kill());
+before(async () => {
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(base)).ok) return;
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  throw Error('Server did not start');
+});
+const get = (path) => fetch(base + '/api/' + path).then((r) => r.json());
+const analyze = (leagueCode, matchId = 101, route = 'analyze') =>
+  fetch(base + '/api/' + route, {
+    method: 'POST',
+    body: JSON.stringify({ leagueCode, matchId }),
+  });
+test('ALL, TIMED and SCHEDULED', async () => {
+  assert.equal((await get('matches?league=ALL')).matches.length, 1);
+  assert.equal((await get('matches?league=PL')).matches.length, 2);
+});
+test('No projections with bad input or insufficient history', async () => {
+  assert.equal((await analyze('ALL')).status, 400);
+  assert.equal((await analyze('PL', 102)).status, 422);
+});
+test('Concurrent requests share league and odds. Reject 3.5 as 2.5', async () => {
+  const responses = await Promise.all(
+    Array.from({ length: 10 }, () => analyze('PL')),
+  );
+  for (const r of responses) {
+    const { analysis: x } = await r.json();
+    assert.equal(x.odds.bookmaker, 'Mock 1');
+    assert.equal(x.odds.markets.totals, null);
+    assert.equal(x.form.home.last5.results, 'LWLWL');
+    assert.equal(x.form.away.last10.results, 'WLWLWLWLWL');
+    assert.equal(x.form.home.last10.gf, 15);
+    assert.ok(
+      x.bestValue.every((p) =>
+        ['homeWin', 'awayWin', 'draw'].includes(p.market),
+      ),
+    );
+    assert.ok(
+      Math.abs(
+        Object.values(x.poisson.probabilities).reduce((a, b) => a + b) - 100,
+      ) < 0.02,
+    );
+  }
+  assert.equal(
+    (await get('matches?league=PL')).matches[0].awayTeam.shortName,
+    'Call 1',
+  );
+});
+test('H2H excludes duplicates, invalid scores and future results', async () => {
+  const { matches } = await get('h2h?league=PL&matchId=101');
+  assert.deepEqual(
+    matches.map((m) => m.id),
+    [1, 2, 3, 4, 5],
+  );
+});
+test('Wrong kickoff has no odds, valid 2.5 survives on legacy endpoint', async () => {
+  assert.equal((await (await analyze('SA')).json()).analysis.odds, null);
+  assert.equal(
+    (await (await analyze('PD', 101, 'odds')).json()).analysis.odds.markets
+      .totals.line,
+    2.5,
+  );
+});
+test('Rate limits do not fabricate results', async () => {
+  const { analysis } = await (await analyze('FL1')).json();
+  assert.equal(analysis.odds, null);
+  assert.deepEqual(analysis.bestValue, []);
+  assert.equal((await analyze('CL')).status, 503);
+  assert.equal((await analyze('PL')).status, 200);
+});

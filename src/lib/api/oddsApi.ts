@@ -1,5 +1,4 @@
-import { getCache, setCache } from '../cache';
-
+import { requestData } from './provider';
 const BASE_URL = 'https://api.the-odds-api.com/v4';
 const API_KEY = process.env.ODDS_API_KEY;
 
@@ -42,95 +41,44 @@ interface OddsResponse {
   }>;
 }
 
-async function fetchWithCache<T>(
-  key: string,
-  url: string,
-  ttl = 600
-): Promise<T | null> {
-  const cached = getCache<T>(key);
-  if (cached) return cached;
-
-  if (!API_KEY) {
-    console.error('ODDS_API_KEY tidak ditemukan di .env.local');
+export async function getOddsForLeague(sport: string) {
+  if (!API_KEY || !Object.values(LEAGUE_TO_ODDS_SPORT).includes(sport))
     return null;
-  }
-
-  const separator = url.includes('?') ? '&' : '?';
-  const authUrl = `${url}${separator}apiKey=${API_KEY}`;
-
-  try {
-    const response = await fetch(authUrl);
-
-    if (!response.ok) {
-      console.error(`Odds API error: ${response.status}`);
-      return null;
-    }
-
-    const data = await response.json();
-    setCache(key, data, ttl);
-    return data;
-  } catch (error) {
-    console.error('Odds fetch error:', error);
-    return null;
-  }
+  const url =
+    BASE_URL +
+    '/sports/' +
+    sport +
+    '/odds/?regions=uk&markets=h2h,totals&oddsFormat=decimal&apiKey=' +
+    encodeURIComponent(API_KEY);
+  return requestData<OddsResponse[]>('odds', sport, 3600, url);
 }
 
-export async function getSports() {
-  return fetchWithCache<Array<{ key: string; title: string; group: string }>>(
-    'sports-list',
-    `${BASE_URL}/sports`,
-    86400
-  );
-}
-
-export async function getSoccerOdds(
-  regions = 'uk,eu',
-  markets = 'h2h,totals'
-) {
-  return fetchWithCache<OddsResponse[]>(
-    `soccer-odds-${regions}-${markets}`,
-    `${BASE_URL}/sports/soccer_epl/odds/?regions=${regions}&markets=${markets}&oddsFormat=decimal`,
-    300
-  );
-}
-
-export async function getOddsForLeague(
-  sportKey: string,
-  regions = 'uk,eu',
-  markets = 'h2h,totals'
-) {
-  return fetchWithCache<OddsResponse[]>(
-    `odds-${sportKey}-${regions}-${markets}`,
-    `${BASE_URL}/sports/${sportKey}/odds/?regions=${regions}&markets=${markets}&oddsFormat=decimal`,
-    600
-  );
-}
-
-function normalizeTeamName(name: string): string {
+function normalize(name: string) {
   return name
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\b(fc|cf|sc|ac|as|ss|ssc|us|ud|rc|rcd|cd|ca|club|de|del|la|athletic|real)\b/g, '')
-    .replace(/[^a-z0-9]/g, '')
-    .trim();
+    .replace(/\b(fc|cf|sc|afc)\b/g, '')
+    .replace(/[^a-z0-9]/g, '');
 }
-
 export function findMatchingOdds(
-  oddsList: OddsResponse[],
-  homeTeam: string,
-  awayTeam: string
-): OddsResponse | undefined {
-  const normHome = normalizeTeamName(homeTeam);
-  const normAway = normalizeTeamName(awayTeam);
-
-  return oddsList.find((m) => {
-    const oHome = normalizeTeamName(m.home_team);
-    const oAway = normalizeTeamName(m.away_team);
-    const homeMatch = oHome.includes(normHome) || normHome.includes(oHome);
-    const awayMatch = oAway.includes(normAway) || normAway.includes(oAway);
-    return homeMatch && awayMatch;
-  });
+  list: OddsResponse[],
+  home: string[],
+  away: string[],
+  date: string,
+) {
+  const matches = (names: string[], candidate: string) =>
+    !!candidate &&
+    names.some(
+      (name) => normalize(name) && normalize(name) === normalize(candidate),
+    );
+  const rows = list.filter(
+    (row) =>
+      Math.abs(Date.parse(row.commence_time) - Date.parse(date)) <= 3600000 &&
+      matches(home, row.home_team) &&
+      matches(away, row.away_team),
+  );
+  return rows.length === 1 ? rows[0] : undefined;
 }
 
 export function parseOddsData(odds: OddsResponse) {
@@ -161,7 +109,12 @@ export function parseOddsData(odds: OddsResponse) {
     const away = h2hMarket.outcomes.find((o) => o.name === odds.away_team);
     const draw = h2hMarket.outcomes.find((o) => o.name === 'Draw');
 
-    if (home && away && draw) {
+    if (
+      home &&
+      away &&
+      draw &&
+      [home, away, draw].every((o) => Number.isFinite(o.price) && o.price > 1)
+    ) {
       result.markets.h2h = {
         home: home.price,
         draw: draw.price,
@@ -172,19 +125,27 @@ export function parseOddsData(odds: OddsResponse) {
 
   const totalsMarket = bookmaker.markets.find((m) => m.key === 'totals');
   if (totalsMarket) {
-    const over = totalsMarket.outcomes.find((o) => o.name === 'Over');
-    const under = totalsMarket.outcomes.find((o) => o.name === 'Under');
+    const over = totalsMarket.outcomes.find(
+      (o) => o.name === 'Over' && o.point === 2.5,
+    );
+    const under = totalsMarket.outcomes.find(
+      (o) => o.name === 'Under' && o.point === 2.5,
+    );
 
-    if (over && under) {
+    if (
+      over &&
+      under &&
+      [over, under].every((o) => Number.isFinite(o.price) && o.price > 1)
+    ) {
       result.markets.totals = {
         over: over.price,
         under: under.price,
-        line: over.point || 2.5,
+        line: 2.5,
       };
     }
   }
 
-  return result;
+  return result.markets.h2h || result.markets.totals ? result : null;
 }
 
 export function oddsToImpliedProbability(decimalOdds: number): number {

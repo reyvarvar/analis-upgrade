@@ -1,0 +1,28 @@
+# Analis Upgrade
+
+Analisis pra-pertandingan untuk tujuh kompetisi. Jalankan di Node.js 22 dengan npm.
+
+## Menjalankan aplikasi
+
+1. Jalankan `npm ci`.
+2. Salin `.env.example` ke `.env.local`. Isi `FOOTBALL_DATA_KEY` dengan key baru dari football-data.org. Biarkan `ODDS_API_KEY` kosong untuk mode statistik saja. Jangan gunakan key dari riwayat Git.
+3. Jalankan `npm run dev` lalu buka http://localhost:3000.
+4. Untuk pengujian, jalankan `npm run build` lalu `npm test`. Server uji memakai data simulasi dan key dummy.
+
+Next.js membutuhkan runtime server untuk route API. Tidak ada panggilan DeepSeek. Jangan menaruh key di variabel NEXT_PUBLIC atau berkas frontend.
+
+## Pemakaian API per proses server
+
+- Semua liga memakai satu permintaan jadwal tujuh hari. Daftar dibatasi 30 laga terdekat yang memiliki kedua tim.
+- Membuka liga atau menganalisis laga mengambil satu daftar pertandingan musim berjalan per kompetisi. Cache 30 menit dipakai bersama untuk jadwal liga, form dan H2H. Halaman detail langsung memakai satu permintaan terpisah per ID yang belum tersimpan.
+- Football-Data dibatasi 10 panggilan per 60 detik. Request serentak untuk data yang sama berbagi satu panggilan. Respons gagal disimpan sementara. Saat menerima 429, server menunda panggilan ke penyedia itu.
+- Jika dikonfigurasi, The Odds API dipanggil setelah syarat sampel terpenuhi. Satu wilayah UK, pasar h2h dan totals, cache satu jam per liga. Harga bisa berubah selama interval tersebut. Hanya pasangan tim dan waktu yang cocok dalam toleransi satu jam yang digunakan. Total harus tepat 2,5.
+- Cache dan batas pemakaian berlaku di memori satu proses. Restart atau beberapa instance bisa menambah pemakaian. Untuk akses publik tambahkan autentikasi, kuota bersama dan pemantauan penggunaan.
+
+## Batas analisis
+
+POST /api/analyze dan /api/odds menerima `{"leagueCode":"PL","matchId":123}` dengan ID aktual dari daftar pertandingan. GET /api/h2h memerlukan league dan matchId.
+
+Model memakai hingga 10 hasil reguler terbaru per tim di kompetisi musim berjalan. Lima hasil terakhir merupakan bagian dari sepuluh tersebut. Hanya pertandingan selesai dengan skor valid yang dipakai. Jika salah satu tim kurang dari lima laga, tidak ada prediksi. H2H hanya menampilkan pertemuan pada kompetisi dan musim yang sama.
+
+Laju cetak dan kebobolan disesuaikan dengan lima laga berbobot rata-rata kompetisi untuk meredam sampel kecil. Proyeksi gol memakai rata-rata kandang atau tandang liga dikali kekuatan serang dan kelemahan bertahan lawan. Proyeksi dibatasi 0,1 sampai 5 per tim. Model Poisson independen ini belum dikalibrasi pada data historis. Selisih peluang terhadap kebalikan odds dalam poin persentase belum memperhitungkan margin pasar. Ambang tampilan 2 poin persentase merupakan heuristik.

@@ -17,7 +17,7 @@ function percent(value: number): number {
 export function runPoissonModel(homeXg: number, awayXg: number): PoissonAnalysis {
   const safeHome = Number.isFinite(homeXg) && homeXg >= 0 ? homeXg : 0;
   const safeAway = Number.isFinite(awayXg) && awayXg >= 0 ? awayXg : 0;
-  const maxGoals = 10;
+  const maxGoals = 24;
   const matrix: number[][] = [];
 
   for (let home = 0; home <= maxGoals; home += 1) {

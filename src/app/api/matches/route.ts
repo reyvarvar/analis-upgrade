@@ -1,29 +1,18 @@
-import { NextResponse } from 'next/server';
-import { getMatches } from '@/lib/api/footballData';
+import { getMatches, upcoming } from '@/lib/api/footballData';
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const league = searchParams.get('league') || 'SA';
-
-  try {
-    const data = await getMatches(league);
-
-    if (!data) {
-      return NextResponse.json(
-        { error: 'Gagal mengambil data pertandingan' },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json(data);
-  } catch (error) {
-    console.error('Error di /api/matches:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+  const league = new URL(request.url).searchParams.get('league') || 'ALL';
+  const data = await getMatches(league);
+  if (!data)
+    return Response.json(
+      {
+        error: 'Jadwal belum tersedia. Periksa akses atau kuota Football-Data.',
+      },
+      { status: 503 },
     );
-  }
+  const matches = data.matches
+    .filter(upcoming)
+    .sort((a, b) => Date.parse(a.utcDate) - Date.parse(b.utcDate))
+    .slice(0, 30);
+  return Response.json({ matches });
 }
-
-export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';

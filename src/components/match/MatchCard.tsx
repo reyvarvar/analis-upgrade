@@ -257,10 +257,8 @@ const REC_STYLE: Record<string, { label: string; cls: string }> = {
   },
 };
 
-function toPct(val: unknown, fallback = 0): number {
-  const num = Number(val);
-  if (!Number.isFinite(num)) return fallback;
-  return num > 0 && num <= 1 ? num * 100 : num;
+function showPrice(price?: number) {
+  return price ? '@'+price.toFixed(2) : '—';
 }
 
 export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
@@ -299,22 +297,23 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
           awayTeam: match.awayTeam.name,
           homeTeamId: match.homeTeam.id,
           awayTeamId: match.awayTeam.id,
-          leagueCode: compCode === 'ALL' ? 'SA' : compCode,
+          leagueCode: compCode,
         }),
       });
 
-      if (!response.ok) throw new Error('Analisis gagal');
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal memuat analisis');
       setAnalysis(data.analysis);
     } catch (error) {
       console.error('Analyze error:', error);
-      alert('Gagal menganalisis pertandingan. Coba lagi nanti.');
+      alert(error instanceof Error ? error.message : 'Gagal memuat analisis');
     } finally {
       setAnalyzing(false);
     }
   }
 
   function addPick(market: string, display: string, odds: number, probability: number) {
+    if (!Number.isFinite(odds) || odds <= 1) return;
     addLeg({
       id: `${match.id}-${market}`,
       matchId: match.id.toString(),
@@ -330,142 +329,36 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
     setTimeout(() => setAddedKey(null), 1500);
   }
 
-  const lambdaHome = Number(
-    analysis?.poisson?.lambdaHome ?? analysis?.poisson?.homeXg ?? analysis?.expectedGoals?.home ?? 1.45
-  );
-  const lambdaAway = Number(
-    analysis?.poisson?.lambdaAway ?? analysis?.poisson?.awayXg ?? analysis?.expectedGoals?.away ?? 1.15
-  );
+  const model = analysis?.poisson;
+  const lambdaHome = model?.homeXg ?? 0;
+  const lambdaAway = model?.awayXg ?? 0;
   const totalExpectedGoals = lambdaHome + lambdaAway;
-
-  const homeWinPct = toPct(
-    analysis?.poisson?.homeWin ?? analysis?.poisson?.probabilities?.homeWin,
-    45
-  );
-  const drawPct = toPct(
-    analysis?.poisson?.draw ?? analysis?.poisson?.probabilities?.draw,
-    27
-  );
-  const awayWinPct = toPct(
-    analysis?.poisson?.awayWin ?? analysis?.poisson?.probabilities?.awayWin,
-    28
-  );
-
-  const over25Pct = toPct(
-    analysis?.poisson?.over25 ?? analysis?.poisson?.overUnder?.over25,
-    52
-  );
-  const under25Pct = Math.max(0, 100 - over25Pct);
-
-  const rawBtts = analysis?.poisson?.btts;
-  const fallbackBttsYes = (1 - Math.exp(-lambdaHome)) * (1 - Math.exp(-lambdaAway)) * 100;
-  const bttsYesPct =
-    rawBtts && typeof rawBtts === 'object'
-      ? toPct(rawBtts.yes, fallbackBttsYes)
-      : typeof rawBtts === 'number'
-        ? toPct(rawBtts, fallbackBttsYes)
-        : fallbackBttsYes;
-  const bttsNoPct =
-    rawBtts && typeof rawBtts === 'object' && rawBtts.no !== undefined
-      ? toPct(rawBtts.no, 100 - bttsYesPct)
-      : Math.max(0, 100 - bttsYesPct);
-
-  const bttsYesOdds = Number(
-    analysis?.odds?.markets?.btts?.yes ??
-      (typeof analysis?.odds?.markets?.btts === 'number' ? analysis.odds.markets.btts : 1.85)
-  );
-  const bttsNoOdds = Number(analysis?.odds?.markets?.btts?.no ?? 1.9);
-
-  const homeOdds = Number(analysis?.odds?.markets?.h2h?.home || 2.0);
-  const drawOdds = Number(analysis?.odds?.markets?.h2h?.draw || 3.2);
-  const awayOdds = Number(analysis?.odds?.markets?.h2h?.away || 2.8);
-  const overOdds = Number(analysis?.odds?.markets?.totals?.over || 1.95);
-  const underOdds = Number(analysis?.odds?.markets?.totals?.under || 1.85);
-
-  // API lama mengembalikan bestValue sebagai array; API baru mengembalikan object.
-  // Normalisasi di UI supaya deployment lama tidak menghasilkan NaN.
-  const rawBestPick = analysis?.bestValue;
-  const bestPick = Array.isArray(rawBestPick) ? rawBestPick[0] : rawBestPick;
-  const bestPickProbability = toPct(bestPick?.probability, 0);
-  const bestPickEdge = Number.isFinite(Number(bestPick?.edge)) ? Number(bestPick.edge) : 0;
-  const bestPickOdds = Number.isFinite(Number(bestPick?.odds)) && Number(bestPick.odds) > 0
-    ? Number(bestPick.odds)
-    : 2;
+  // All probabilities arrive in percentage points, including values below 1.
+  const homeWinPct = model?.probabilities.homeWin ?? 0;
+  const drawPct = model?.probabilities.draw ?? 0;
+  const awayWinPct = model?.probabilities.awayWin ?? 0;
+  const over25Pct = model?.overUnder.over25 ?? 0;
+  const under25Pct = 100 - over25Pct;
+  const bttsYesPct = model?.btts.yes ?? 0;
+  const bttsNoPct = model?.btts.no ?? 0;
+  const markets = analysis?.odds?.markets;
+  const homeOdds = markets?.h2h?.home;
+  const awayOdds = markets?.h2h?.away;
+  const drawOdds = markets?.h2h?.draw;
+  const overOdds = markets?.totals?.over;
+  const underOdds = markets?.totals?.under;
+  const bttsYesOdds = markets?.btts?.yes;
+  const bttsNoOdds = markets?.btts?.no;
+  const bestPick = analysis?.bestValue?.[0];
+  const bestPickProbability = bestPick?.probability;
+  const bestPickEdge = bestPick?.edge;
+  const bestPickOdds = bestPick?.odds;
   const recMeta = bestPick ? REC_STYLE[bestPick.recommendation] || REC_STYLE.NEUTRAL : null;
   const max1x2 = Math.max(homeWinPct, drawPct, awayWinPct);
 
-  const bestPickReason = useMemo(() => {
-    if (!bestPick) return '';
-    const market = String(bestPick.market || '').toLowerCase();
-    const probPct = bestPickProbability.toFixed(1);
-    const oddsVal = bestPickOdds;
-    const impliedPct = oddsVal > 0 ? ((1 / oddsVal) * 100).toFixed(1) : '0.0';
-    const edgeVal = bestPickEdge;
-    const edgeStr = `${edgeVal >= 0 ? '+' : ''}${edgeVal.toFixed(1)}%`;
-
-    const homeStats = analysis?.teamStats?.home;
-    const awayStats = analysis?.teamStats?.away;
-    const homeLabel = match.homeTeam.shortName || match.homeTeam.name;
-    const awayLabel = match.awayTeam.shortName || match.awayTeam.name;
-
-    const parts: string[] = [];
-
-    if (edgeVal > 0) {
-      parts.push(
-        `Model Poisson memberi peluang ${probPct}% vs implied odds ${impliedPct}% (edge ${edgeStr}).`
-      );
-    } else {
-      parts.push(
-        `Peluang tertinggi dari simulasi Poisson di angka ${probPct}% (implied odds ${impliedPct}%).`
-      );
-    }
-
-    if (market.includes('home')) {
-      parts.push(
-        `Proyeksi gol ${homeLabel} ${lambdaHome.toFixed(2)} vs ${awayLabel} ${lambdaAway.toFixed(2)}.`
-      );
-      if (homeStats && awayStats) {
-        parts.push(
-          `Klasemen: ${homeLabel} #${homeStats.position} (${homeStats.points} PTS) vs ${awayLabel} #${awayStats.position} (${awayStats.points} PTS).`
-        );
-      }
-    } else if (market.includes('away')) {
-      parts.push(
-        `Proyeksi gol ${awayLabel} ${lambdaAway.toFixed(2)} lebih tajam dari ${homeLabel} ${lambdaHome.toFixed(2)}.`
-      );
-      if (homeStats && awayStats) {
-        parts.push(
-          `Klasemen: ${awayLabel} #${awayStats.position} (${awayStats.points} PTS) vs ${homeLabel} #${homeStats.position} (${homeStats.points} PTS).`
-        );
-      }
-    } else if (market.includes('draw')) {
-      parts.push(
-        `Kekuatan kedua tim berimbang dengan xG ${lambdaHome.toFixed(2)} vs ${lambdaAway.toFixed(2)} (selisih ${Math.abs(lambdaHome - lambdaAway).toFixed(2)}).`
-      );
-    } else if (market.includes('over')) {
-      parts.push(
-        `Total proyeksi gol ${totalExpectedGoals.toFixed(2)} melewati garis 2.5 (${homeLabel} ${lambdaHome.toFixed(2)} + ${awayLabel} ${lambdaAway.toFixed(2)}).`
-      );
-    } else if (market.includes('under')) {
-      parts.push(
-        `Total proyeksi gol ${totalExpectedGoals.toFixed(2)} cenderung rendah di bawah 2.5 gol.`
-      );
-    } else if (market.includes('btts-yes') || (market.includes('btts') && !market.includes('no'))) {
-      parts.push(
-        `Kedua tim diproyeksikan mampu mencetak gol (${homeLabel} ${lambdaHome.toFixed(2)} & ${awayLabel} ${lambdaAway.toFixed(2)} xG).`
-      );
-    } else if (market.includes('btts-no')) {
-      parts.push(
-        `Salah satu tim berpeluang gagal mencetak gol (xG terendah ${Math.min(lambdaHome, lambdaAway).toFixed(2)}).`
-      );
-    } else {
-      parts.push(
-        `Proyeksi total gol ${totalExpectedGoals.toFixed(2)} (${homeLabel} ${lambdaHome.toFixed(2)} - ${awayLabel} ${lambdaAway.toFixed(2)}).`
-      );
-    }
-
-    return parts.join(' ');
-  }, [bestPick, analysis, match.homeTeam, match.awayTeam, lambdaHome, lambdaAway, totalExpectedGoals]);
+  const bestPickReason = bestPick
+    ? `Estimasi Poisson ${bestPickProbability.toFixed(2)}% dibanding probabilitas tersirat ${(100/bestPickOdds).toFixed(2)}%. Selisih ini belum dikalibrasi dengan hasil historis.`
+    : '';
 
   const primaryTheme = awayWinPct > homeWinPct && awayWinPct > drawPct ? awayTheme : homeTheme;
   const winner1x2Color =
@@ -546,7 +439,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
               {analyzing ? (
                 <>
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Menganalisis Klasemen &amp; Simulasi Poisson...</span>
+                  <span>Menganalisis Form &amp; Simulasi Poisson...</span>
                 </>
               ) : (
                 <>
@@ -626,17 +519,33 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                     MATCH ODDS
                   </span>
                   <span className="text-zinc-300 tabular-nums mb-1.5 sm:mb-0">
-                    {homeShort} @{homeOdds.toFixed(2)} &bull; Draw @{drawOdds.toFixed(2)} &bull;{' '}
-                    {awayShort} @{awayOdds.toFixed(2)}
+                    {homeShort} {showPrice(homeOdds)} &bull; Draw {showPrice(drawOdds)} &bull;{' '}
+                    {awayShort} {showPrice(awayOdds)}
                   </span>
 
                   <span className="text-zinc-500 font-semibold tracking-wider text-[11px] sm:text-xs self-center">
                     SOURCE
                   </span>
                   <span className="text-zinc-400">
-                    {analysis.dataSource || 'Standings'} &bull; {analysis.oddsSource || 'Model Odds'}
+                    {analysis.dataSource} &bull; {analysis.oddsSource}
                   </span>
                 </div>
+
+                <section className="rounded-xl bg-[#191C24] p-4 space-y-3 text-sm">
+                  <h4 className="font-semibold">Form kompetisi musim ini · terbaru di kiri</h4>
+                  {(['home','away'] as const).map(side => (
+                    <div key={side}>
+                      <strong>{side === 'home' ? homeShort : awayShort}</strong>
+                      {(['last5','last10'] as const).map(window => {
+                        const row = analysis.form[side][window];
+                        return <div key={window} className="text-zinc-300 tabular-nums">
+                          {row.played}/{window === 'last5' ? 5 : 10} laga · <span className="font-mono">{row.results}</span> · Gol {row.gf}–{row.ga}
+                        </div>;
+                      })}
+                    </div>
+                  ))}
+                  <p className="text-xs text-zinc-400">W menang · D seri · L kalah. Model memakai hingga 10 laga terakhir. Tanda — berarti odds tidak tersedia.</p>
+                </section>
 
                 {bestPick && recMeta && (
                   <div>
@@ -680,7 +589,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                           <p className="text-sm sm:text-base tabular-nums" style={{ color: primaryTheme.subtleText }}>
                             Prob {bestPickProbability.toFixed(1)}% &bull; Edge{' '}
                             {bestPickEdge >= 0 ? '+' : ''}
-                            {bestPickEdge.toFixed(1)}% &bull; Odds @
+                            {bestPickEdge.toFixed(1)} pp &bull; Odds @
                             {bestPickOdds.toFixed(2)}
                           </p>
                         </div>
@@ -728,7 +637,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                     Match Result — Klik untuk Add Leg
                   </p>
                   <div className="grid grid-cols-3 gap-2.5">
-                    <button
+                    <button disabled={!homeOdds}
                       onClick={() =>
                         addPick(
                           'homeWin',
@@ -748,17 +657,17 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                           color: homeWinPct === max1x2 ? homeTheme.textOnDark : '#FFFFFF',
                         }}
                       >
-                        {homeWinPct.toFixed(0)}%
+                        {homeWinPct.toFixed(2)}%
                       </p>
                       <p className="text-sm text-zinc-300 font-medium mt-1 truncate">
                         {homeShort} win
                       </p>
                       <p className="text-sm text-zinc-400 font-mono mt-1">
-                        @{homeOdds.toFixed(2)}
+                        {showPrice(homeOdds)}
                       </p>
                     </button>
 
-                    <button
+                    <button disabled={!drawOdds}
                       onClick={() => addPick('draw', 'Draw (Seri)', drawOdds, drawPct / 100)}
                       className="bg-[#191C24] hover:bg-[#212530] border rounded-xl p-3 text-center transition-colors"
                       style={{
@@ -771,15 +680,15 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                           color: drawPct === max1x2 ? winner1x2Color : '#FFFFFF',
                         }}
                       >
-                        {drawPct.toFixed(0)}%
+                        {drawPct.toFixed(2)}%
                       </p>
                       <p className="text-sm text-zinc-300 font-medium mt-1">Draw</p>
                       <p className="text-sm text-zinc-400 font-mono mt-1">
-                        @{drawOdds.toFixed(2)}
+                        {showPrice(drawOdds)}
                       </p>
                     </button>
 
-                    <button
+                    <button disabled={!awayOdds}
                       onClick={() =>
                         addPick(
                           'awayWin',
@@ -799,13 +708,13 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                           color: awayWinPct === max1x2 ? awayTheme.textOnDark : '#FFFFFF',
                         }}
                       >
-                        {awayWinPct.toFixed(0)}%
+                        {awayWinPct.toFixed(2)}%
                       </p>
                       <p className="text-sm text-zinc-300 font-medium mt-1 truncate">
                         {awayShort} win
                       </p>
                       <p className="text-sm text-zinc-400 font-mono mt-1">
-                        @{awayOdds.toFixed(2)}
+                        {showPrice(awayOdds)}
                       </p>
                     </button>
                   </div>
@@ -816,7 +725,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                     Goals and Both Teams To Score
                   </p>
                   <div className="space-y-3 bg-[#191C24] border border-[#262934] rounded-xl p-3.5">
-                    <button
+                    <button disabled={!overOdds}
                       onClick={() => addPick('over', 'Over 2.5 Goals', overOdds, over25Pct / 100)}
                       className="w-full text-left group"
                     >
@@ -825,9 +734,9 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                           Over 2.5 goals
                         </span>
                         <span className="tabular-nums flex items-center gap-2.5">
-                          <span className="text-zinc-400 font-mono">@{overOdds.toFixed(2)}</span>
+                          <span className="text-zinc-400 font-mono">{showPrice(overOdds)}</span>
                           <span className="font-bold text-white w-10 text-right">
-                            {over25Pct.toFixed(0)}%
+                            {over25Pct.toFixed(2)}%
                           </span>
                         </span>
                       </div>
@@ -840,7 +749,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                       </div>
                     </button>
 
-                    <button
+                    <button disabled={!underOdds}
                       onClick={() => addPick('under', 'Under 2.5 Goals', underOdds, under25Pct / 100)}
                       className="w-full text-left group"
                     >
@@ -849,9 +758,9 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                           Under 2.5 goals
                         </span>
                         <span className="tabular-nums flex items-center gap-2.5">
-                          <span className="text-zinc-400 font-mono">@{underOdds.toFixed(2)}</span>
+                          <span className="text-zinc-400 font-mono">{showPrice(underOdds)}</span>
                           <span className="font-bold text-white w-10 text-right">
-                            {under25Pct.toFixed(0)}%
+                            {under25Pct.toFixed(2)}%
                           </span>
                         </span>
                       </div>
@@ -864,7 +773,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                       </div>
                     </button>
 
-                    <button
+                    <button disabled={!bttsYesOdds}
                       onClick={() =>
                         addPick('btts-yes', 'Both Teams To Score (Yes)', bttsYesOdds, bttsYesPct / 100)
                       }
@@ -878,9 +787,9 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                           Both teams to score (Yes)
                         </span>
                         <span className="tabular-nums flex items-center gap-2.5">
-                          <span className="text-zinc-400 font-mono">@{bttsYesOdds.toFixed(2)}</span>
+                          <span className="text-zinc-400 font-mono">{showPrice(bttsYesOdds)}</span>
                           <span className="font-bold text-white w-10 text-right">
-                            {bttsYesPct.toFixed(0)}%
+                            {bttsYesPct.toFixed(2)}%
                           </span>
                         </span>
                       </div>
@@ -896,7 +805,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                       </div>
                     </button>
 
-                    <button
+                    <button disabled={!bttsNoOdds}
                       onClick={() =>
                         addPick('btts-no', 'Both Teams To Score (No)', bttsNoOdds, bttsNoPct / 100)
                       }
@@ -907,9 +816,9 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                           Both teams to score (No)
                         </span>
                         <span className="tabular-nums flex items-center gap-2.5">
-                          <span className="text-zinc-400 font-mono">@{bttsNoOdds.toFixed(2)}</span>
+                          <span className="text-zinc-400 font-mono">{showPrice(bttsNoOdds)}</span>
                           <span className="font-bold text-white w-10 text-right">
-                            {bttsNoPct.toFixed(0)}%
+                            {bttsNoPct.toFixed(2)}%
                           </span>
                         </span>
                       </div>
@@ -957,55 +866,6 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                   </div>
                 )}
 
-                {(analysis.teamStats?.home || analysis.teamStats?.away) && (
-                  <div>
-                    <p className="text-xs font-bold tracking-widest text-zinc-400 uppercase mb-2">
-                      Form &amp; Standings
-                    </p>
-                    <div className="space-y-2 text-sm">
-                      {analysis.teamStats.home && (
-                        <div className="bg-[#191C24] px-3.5 py-2.5 rounded-xl border border-[#262934] flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="font-semibold truncate" style={{ color: homeTheme.textOnDark }}>
-                              {match.homeTeam.shortName || match.homeTeam.name}{' '}
-                              <span className="text-zinc-400 font-normal">
-                                (W{analysis.teamStats.home.won}-D{analysis.teamStats.home.draw}-L
-                                {analysis.teamStats.home.lost})
-                              </span>
-                            </p>
-                            <p className="text-sm text-zinc-400 mt-1">
-                              Gol/Laga {analysis.teamStats.home.gfPerGame} &bull; Kebobolan{' '}
-                              {analysis.teamStats.home.gaPerGame}
-                            </p>
-                          </div>
-                          <span className="text-xs font-bold text-zinc-200 bg-[#242731] px-2.5 py-1 rounded-md flex-shrink-0">
-                            #{analysis.teamStats.home.position} &bull; {analysis.teamStats.home.points} PTS
-                          </span>
-                        </div>
-                      )}
-                      {analysis.teamStats.away && (
-                        <div className="bg-[#191C24] px-3.5 py-2.5 rounded-xl border border-[#262934] flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <p className="font-semibold truncate" style={{ color: awayTheme.textOnDark }}>
-                              {match.awayTeam.shortName || match.awayTeam.name}{' '}
-                              <span className="text-zinc-400 font-normal">
-                                (W{analysis.teamStats.away.won}-D{analysis.teamStats.away.draw}-L
-                                {analysis.teamStats.away.lost})
-                              </span>
-                            </p>
-                            <p className="text-sm text-zinc-400 mt-1">
-                              Gol/Laga {analysis.teamStats.away.gfPerGame} &bull; Kebobolan{' '}
-                              {analysis.teamStats.away.gaPerGame}
-                            </p>
-                          </div>
-                          <span className="text-xs font-bold text-zinc-200 bg-[#242731] px-2.5 py-1 rounded-md flex-shrink-0">
-                            #{analysis.teamStats.away.position} &bull; {analysis.teamStats.away.points} PTS
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
             )}
 

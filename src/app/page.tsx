@@ -7,7 +7,7 @@ import { Search, SlidersHorizontal, Flame, Sparkles, Compass } from 'lucide-reac
 import type { MatchData } from '@/types/match';
 
 const LEAGUES = [
-  { code: 'ALL', name: 'All Games' },
+  { code: 'ALL', name: '7 Hari · Semua Liga' },
   { code: 'SA', name: 'Serie A' },
   { code: 'PL', name: 'Premier League' },
   { code: 'PD', name: 'La Liga' },
