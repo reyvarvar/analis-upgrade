@@ -28,3 +28,11 @@ test('Skip unsupported prices, low returns and unstable projections', () => {
     );
   }
 });
+import { reference } from '../src/lib/math/market.ts';
+test('Remove proportional margin by market without substituting missing quotes', () => {
+  const r = reference(model(60, 70), { home: 1.9, draw: 3.8, away: 3.8 });
+  assert.deepEqual(r.market, [50, 25, 25]);
+  assert.equal(r.probabilities.homeWin, 52.5);
+  assert.equal(r.over25, null);
+  assert.equal(reference(model(60, 70), { over25: 2, under25: 2 }).over25, 55);
+});

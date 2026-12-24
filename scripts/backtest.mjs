@@ -1,3 +1,4 @@
+import { reference } from '../src/lib/math/market.ts';
 import { findBestTarget } from '../src/lib/math/valueFinder.ts';
 import { ratedGoals } from '../src/lib/math/ratings.ts';
 // Node >=22.18. Each input file must describe one season and competition.
@@ -104,6 +105,22 @@ for (const file of files) {
         (k) => Number.isFinite(match.odds[k]) && match.odds[k] > 1,
       )
     ) {
+      const ref = reference(models.combined, match.odds);
+      if (ref.probabilities && ref.over25 !== null) {
+        const row = results.combined.at(-1);
+        for (const [key, values, over] of [
+          ['market', ref.market, ref.marketOver],
+          ['blend', Object.values(ref.probabilities), ref.over25],
+        ]) {
+          const p = values.map((n) => n / 100);
+          (results[key] ??= []).push({
+            ...row,
+            p,
+            over: over / 100,
+            correct: p.indexOf(Math.max(...p)) === row.actual,
+          });
+        }
+      }
       priced++;
       const [pick] = findBestTarget(
         models.combined,

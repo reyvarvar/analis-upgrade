@@ -1,3 +1,4 @@
+import { reference } from '@/lib/math/market';
 import { ratedGoals } from '@/lib/math/ratings';
 import { getMatches, leagues, upcoming } from '@/lib/api/footballData';
 import {
@@ -56,11 +57,12 @@ export async function POST(request: Request) {
   }
   const markets = odds?.markets;
   const baseline = runPoissonModel(sample.homeGoals, sample.awayGoals);
-  const bestValue = findBestTarget(poisson, baseline, {
+  const quotes = {
     ...markets?.h2h,
     over25: markets?.totals?.over,
     under25: markets?.totals?.under,
-  });
+  };
+  const bestValue = findBestTarget(poisson, baseline, quotes);
   return Response.json({
     match: {
       matchId: id,
@@ -77,6 +79,7 @@ export async function POST(request: Request) {
       poisson,
       odds,
       bestValue,
+      reference: reference(poisson, quotes),
       decision: bestValue.length ? 'candidate' : odds ? 'skip' : 'no_market',
       baseline: {
         probabilities: baseline.probabilities,

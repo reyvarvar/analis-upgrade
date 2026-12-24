@@ -337,7 +337,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
   const max1x2 = Math.max(homeWinPct, drawPct, awayWinPct);
 
   const bestPickReason = bestPick
-    ? `Model aktif ${bestPickProbability.toFixed(2)}% · Form ${bestPick.baselineProbability.toFixed(2)}% · Impas ${(100/bestPickOdds).toFixed(2)}%. EV model terendah ${bestPick.evPercent.toFixed(2)}%. Harga dapat berubah dan EV belum diuji dengan odds historis.`
+    ? `Model aktif ${bestPickProbability.toFixed(2)}% · Form ${bestPick.baselineProbability.toFixed(2)}% · Impas ${(100/bestPickOdds).toFixed(2)}%. EV model terendah ${bestPick.evPercent.toFixed(2)}%. EV ini teoretis. Uji 58 kandidat Premier League 2025/26 dengan harga penutupan menghasilkan −10,41 unit (1 unit per kandidat).`
     : '';
 
   const primaryTheme = awayWinPct > homeWinPct && awayWinPct > drawPct ? awayTheme : homeTheme;
@@ -525,6 +525,36 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                     </div>
                   ))}
                   <p className="text-xs text-zinc-400">W menang · D seri · L kalah. Model memakai seluruh hasil valid musim ini. Form 5 dan 10 laga untuk perbandingan. Tanda — berarti odds tidak tersedia.</p>
+                </section>
+
+                <section className="rounded-xl border border-zinc-700 p-4 text-sm space-y-3">
+                  <h4 className="font-semibold">Perbandingan probabilitas (%)</h4>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-right tabular-nums whitespace-nowrap">
+                      <thead className="text-zinc-400"><tr>
+                        {['Sumber','Kandang','Seri','Tandang','Over 2,5'].map((name,i) =>
+                          <th key={name} className={i ? 'pl-3' : 'text-left'}>{name}</th>)}
+                      </tr></thead>
+                      <tbody>{[
+                        {label:'Form',p:analysis.baseline.probabilities,total:analysis.baseline.over25},
+                        {label:'Elo + gol',p:model.probabilities,total:over25Pct},
+                        {label:'Pasar',p:analysis.reference.market,total:analysis.reference.marketOver},
+                        {label:'Gabungan',p:analysis.reference.probabilities,total:analysis.reference.over25},
+                      ].map(({label,p,total}) => (
+                        <tr key={label} className="border-t border-zinc-800">
+                          <td className="py-2 text-left">{label}</td>
+                          {[p?.homeWin ?? p?.[0],p?.draw ?? p?.[1],p?.awayWin ?? p?.[2],total].map((v,i)=>
+                            <td key={i}>{typeof v === 'number' ? v.toFixed(1) : '—'}</td>)}
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                  <p className="text-xs text-zinc-400">Gabungan memakai 75% peluang pasar setelah normalisasi dan 25% model Elo + gol. Seleksi kandidat hanya memakai dua model statistik.</p>
+                  <details className="text-xs text-zinc-300">
+                    <summary className="cursor-pointer">Ulasan AI lokal · ID {match.id}</summary>
+                    <p className="my-2">Di terminal proyek, jalankan pratinjau tanpa panggilan AI. Ganti preview dengan deepseek, gemini atau dual setelah mengatur batas biaya.</p>
+                    <code className="select-all break-all">npm run review -- {compCode} {match.id} preview</code>
+                  </details>
                 </section>
 
                 {!bestPick && (

@@ -50,3 +50,7 @@ Aktifkan hanya jika proyek Gemini API memiliki akses Search dan anggaran tersend
 ### Uji harga historis
 
 Tambahkan kolom keenam opsional pada setiap baris JSON, misalnya `{"home":2.1,"draw":3.4,"away":3.5,"over25":1.9,"under25":1.9}`. Hanya gunakan harga desimal sebelum kickoff untuk pertandingan dan garis yang sesuai. Program menghitung jumlah pertandingan yang memiliki harga, yang dilewati, hit, serta perubahan unit dan ROI simulasi per pasar dengan bobot satu unit per kandidat. Harga penutupan tidak selalu tersedia pada waktu pengguna melakukan analisis.
+
+## Pembanding pasar
+
+Pasar menormalkan kebalikan harga desimal pada grup lengkap 1X2 atau total 2,5 secara terpisah. Gabungan adalah pembanding eksploratif (75% pasar, 25% model musim), tidak menentukan kandidat. Backtest menampilkan market dan blend untuk laga dengan kedua grup harga lengkap. Bandingkan ukuran sampel sebelum menarik kesimpulan. Bobot ini belum diuji prospektif.
