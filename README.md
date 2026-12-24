@@ -13,11 +13,42 @@ Untuk pengaturan lewat browser, jalankan `npm run dev` lalu buka **Atur API** di
 
 Next.js membutuhkan runtime server untuk route API. Analisis gratis tidak memanggil AI berbayar. Tombol **Analisis DeepSeek** memakai saldo API. Jangan menaruh key di variabel NEXT_PUBLIC atau berkas frontend.
 
+## Model aktif per 24 Desember 2026
+
+Untuk PL, SA, BL1, PD dan FL1, analisis pertama per liga meminta satu musim sebelumnya. Hasil sukses disimpan 24 jam, tetap dalam batas bersama 10 panggilan per menit. Server membawa 70% rating lama jika tersedia 380 laga reguler (306 di Jerman dan Prancis). Tim promosi mendapat prior yang lebih rendah. Jika akses ditolak atau data kurang, Elo mulai dari awal dan PL memakai bobot v2 bila tersedia. Buka perbandingan model untuk melihat sumbernya. CL dan PPL hanya memakai Elo musim berjalan.
+
+Uji ulang memakai [CSV Football-Data](https://www.football-data.co.uk/data.php) sampai 21 Desember 2026. PL memakai 2022/23–2026/27, liga lain 2024/25–2026/27. Musim terakhir masih parsial. Laga yang sama digunakan untuk membandingkan setiap varian. Log loss lebih rendah lebih baik. Kolom tembakan hanya eksperimen offline.
+
+| Liga | Laga | Log loss awal | Dengan rating lama | Eksperimen tembakan | Pasar penutupan | Benar awal → rating lama |
+|---|---:|---:|---:|---:|---:|---:|
+| Inggris | 1.429 | 0,99230 | 0,99052 | 0,98766 | 0,97016 | 740 → 743 |
+| Jerman | 603 | 1,01877 | 1,01199 | 1,00333 | 0,97694 | 314 → 318 |
+| Italia | 770 | 0,99537 | 0,97678 | 0,97736 | 0,95289 | 405 → 405 |
+| Spanyol | 780 | 0,99520 | 0,97983 | 0,97642 | 0,94626 | 391 → 406 |
+| Prancis | 603 | 1,01149 | 1,00284 | 0,99417 | 0,97385 | 314 → 307 |
+
+Di Inggris, Brier 1X2 turun dari 0,5927 ke 0,59146. O/U 2,5 turun dari 827 ke 819 benar. Simulasi satu unit per pilihan berubah dari −3,30 unit (74/139 benar) menjadi −13,28 unit (87/172). Semua model masih kalah dari harga pasar pada log loss. Pengujian ini eksploratif karena periode yang sama pernah dipakai untuk memilih model.
+
+### Reproduksi
+
+Konversikan satu CSV per musim dengan `python scripts/football_csv.py E0.csv musim.json`. Untuk PL v3 gunakan seluruh musim 2014/15–2025/26, berurutan, dan batas pelatihan 2021. Hanya 2.271 laga hingga 2021/22 melatih bobot. Musim berikutnya mengisi tabel referensi. Di PowerShell, contoh dari folder berisi berkas JSON dengan nama tahun awal dan akhir berikut berlaku untuk PL.
+
+```powershell
+node scripts/train.mjs 2021 1415.json 1516.json 1617.json 1718.json 1819.json 1920.json 2021.json 2122.json 2223.json 2324.json 2425.json 2526.json
+$env:LEAGUE="PL"
+npm run backtest -- 2223.json 2324.json 2425.json 2526.json 2627.json
+npm run backtest -- --previous 2122.json 2223.json 2324.json 2425.json 2526.json 2627.json
+npm run backtest -- --shots --previous 2122.json 2223.json 2324.json 2425.json 2526.json 2627.json
+Remove-Item Env:LEAGUE
+```
+
+Untuk liga selain Inggris, kosongkan LEAGUE dan mulai dari 2324.json sebagai musim referensi. Gunakan satu liga per perintah. Baca Aggregate, pooled untuk Inggris dan combined untuk lainnya. Opsi --shots memperbarui serangan dan pertahanan memakai 30% gol dan 70% HST/AST yang dikonversi memakai rasio gol per tembakan tepat sasaran musim sebelumnya. Hasil aktual tetap menentukan Elo. Data tembakan belum tersedia secara rutin di aplikasi.
+
 ## Prediksi awal dan jurnal
 
-Klik **Analisis Pertandingan** untuk menghitung satu laga. Regresi berjalan lokal pada server tanpa token AI. Untuk Premier League, jika data tersedia, laju gol aktif merupakan rata-rata 50/50 dari Elo dan regresi Poisson. Jika tidak tersedia atau kedua klub tidak ditemukan pada musim lalu, sistem memakai Elo. Kompetisi lain tetap memakai Elo. Kartu perbandingan memisahkan prediksi statistik dari probabilitas berdasarkan harga pasar.
+Klik **Analisis gratis** untuk menghitung satu laga. Regresi berjalan lokal pada server tanpa token AI. Untuk Premier League, jika data tersedia, laju gol aktif merupakan rata-rata 50/50 dari Elo dan regresi Poisson. Jika tidak tersedia atau kedua klub tidak ditemukan pada musim lalu, sistem memakai Elo. Kompetisi lain tetap memakai Elo. Kartu perbandingan memisahkan prediksi statistik dari probabilitas berdasarkan harga pasar.
 
-**Jurnal prediksi** menyimpan prediksi pertama untuk tiap laga sebelum kickoff, termasuk waktu pencatatan dan versi model, hingga 500 laga di localStorage browser. Gunakan **Periksa hasil** untuk mencocokkan hasil reguler yang sudah final pada musim berjalan. Satu permintaan per liga jika cache kosong. Jurnal tidak lintas perangkat dan hilang bila penyimpanan situs dihapus. Bandingkan keyakinan rata-rata dengan proporsi hasil benar dan Brier 1X2. Jurnal tidak melatih ulang model.
+**Jurnal prediksi** menyimpan prediksi pertama untuk tiap laga sebelum kickoff, termasuk waktu pencatatan dan versi model, hingga 500 laga di localStorage browser. Gunakan **Periksa hasil** untuk mencocokkan hasil reguler yang sudah final pada musim berjalan. Satu permintaan per liga jika cache kosong. Ekspor JSON sebelum menghapus penyimpanan situs. Impor menggabungkan hingga 500 entri, mempertahankan prediksi lokal saat ada duplikat. Skor model dan pasar memakai laga selesai yang sama dengan odds 1X2 lengkap. Sampel di bawah 100 ditandai. Bandingkan keyakinan rata-rata dengan proporsi hasil benar dan Brier 1X2. Jurnal tidak melatih ulang model.
 
 DeepSeek mengulas satu pertandingan lewat tombol di aplikasi atau perintah terminal. Estimasi biaya Flash memakai jumlah token yang dilaporkan dan tarif 24 Desember 2026. Nilai nol untuk cache lokal berarti tidak ada panggilan DeepSeek baru. Cek tagihan aktual di penyedia.
 
@@ -35,7 +66,7 @@ POST /api/analyze dan /api/odds menerima `{"leagueCode":"PL","matchId":123}` den
 
 Panel form menampilkan hingga 10 hasil reguler terbaru per tim di kompetisi musim berjalan. Lima hasil terakhir merupakan bagian dari sepuluh tersebut. Hanya pertandingan selesai dengan skor valid yang dipakai. Jika salah satu tim kurang dari lima laga, tidak ada prediksi. H2H hanya menampilkan pertemuan pada kompetisi dan musim yang sama.
 
-Model lama (baseline) memakai hingga 10 laga dan smoothing setara 5 laga rata-rata. Model Elo memutar ulang musim dari awal. Rating Elo (K=24, bonus kandang 50) berkontribusi 35% pada penyesuaian log laju gol. Sisanya berasal dari rating serangan dan pertahanan kedua tim yang diperbarui berdasarkan selisih gol aktual dan ekspektasi, dibatasi ±2 gol per pembaruan. Rata-rata gol liga distabilkan dengan prior 10 laga (1,5 kandang dan 1,2 tandang). Model Poisson independen, tanpa data tembakan, cedera atau susunan pemain sebagai fitur numerik. Parameter dipilih menggunakan log loss 1X2 di Premier League 2023/24 dan 2024/25. Kompetisi lain belum divalidasi.
+Model lama (baseline) memakai hingga 10 laga dan smoothing setara 5 laga rata-rata. Model Elo memutar ulang musim dari awal. Rating Elo (K=24, bonus kandang 50) berkontribusi 35% pada penyesuaian log laju gol. Sisanya berasal dari rating serangan dan pertahanan kedua tim yang diperbarui berdasarkan selisih gol aktual dan ekspektasi, dibatasi ±2 gol per pembaruan. Rata-rata gol liga distabilkan dengan prior 10 laga (1,5 kandang dan 1,2 tandang). Model Poisson independen, tanpa data tembakan, cedera atau susunan pemain sebagai fitur numerik. Parameter dipilih menggunakan log loss 1X2 di Premier League 2023/24 dan 2024/25. CL dan PPL belum diuji lintas musim.
 
 ## Backtest tanpa API
 
@@ -47,7 +78,7 @@ Hanya 1X2 dan total 2,5 dari bookmaker yang cocok, maksimal 90 menit sejak pemba
 
 ## Tombol Analisis DeepSeek
 
-Isi `DEEPSEEK_API_KEY` dan `DEEPSEEK_REQUEST_LIMIT=150` di `.env.local`, lalu restart server dan buka lewat http://localhost:3000. Endpoint `/api/premium` hanya melayani localhost dan halaman yang sama. Jangan mengisi key DeepSeek di server publik karena pembatas ini bukan pengganti login. Pengunjung di luar localhost tidak melihat opsi DeepSeek. Batas tombol dihitung per bulan, termasuk percobaan gagal, dan terpisah dari perintah terminal. Hasil laga dengan input identik disimpan satu jam. Output maksimum 1000 token. AI menjelaskan angka dan tidak mengubahnya.
+Isi `DEEPSEEK_API_KEY` dan `DEEPSEEK_REQUEST_LIMIT=5` di `.env.local`, lalu restart server dan buka lewat http://localhost:3000. Endpoint `/api/premium` hanya melayani localhost dan halaman yang sama. Jangan mengisi key DeepSeek di server publik karena pembatas ini bukan pengganti login. Pengunjung di luar localhost tidak melihat opsi DeepSeek. Batas tombol dihitung per bulan, termasuk percobaan gagal, dan terpisah dari perintah terminal. Hasil laga dengan input identik disimpan satu jam. Output maksimum 1000 token. AI menjelaskan angka dan tidak mengubahnya.
 
 ## Ulasan DeepSeek lewat terminal
 
@@ -77,7 +108,7 @@ previousRed berarti minimal satu tim menerima kartu merah pada laga liga terakhi
 
 ## Arsip evaluasi Elo sebelum regresi lintas musim
 
-Data uji dari [arsip CSV](https://github.com/Lonjedzeke/football-model/tree/main/data), e0_2425.csv, e0_2526.csv, e0_2627.csv hingga 21 Desember 2026. Pengujian per tanggal mengecualikan seluruh pertandingan hari yang sama. Pada aplikasi dengan waktu kickoff lengkap, pertandingan lebih awal yang telah selesai bisa ikut dihitung. Model memperbarui rata-rata liga setelah semua laga yang memiliki waktu sama diproses.
+Data uji dari [arsip CSV](https://github.com/Lonjedzeke/football-model/tree/main/data), e0_2425.csv, e0_2526.csv, e0_2627.csv hingga 21 Desember 2026. Pengujian per tanggal mengecualikan seluruh pertandingan hari yang sama. Aplikasi juga mengecualikan seluruh hari pertandingan dalam UTC. Model memperbarui rata-rata liga setelah semua laga yang memiliki waktu sama diproses.
 
 | Liga Inggris | Laga uji | 1X2 form | Elo + gol | Pasar | Gabungan | Kandidat benar/total | Unit simulasi |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -87,11 +118,11 @@ Data uji dari [arsip CSV](https://github.com/Lonjedzeke/football-model/tree/main
 
 Hasil bersifat eksploratif. Musim 2024/25 termasuk data pemilihan model dan hasil 2026/27 sudah pernah diperiksa. Gabungan memakai harga penutupan yang mungkin berbeda dari harga saat analisis. Tidak ada pemakaian AI dalam evaluasi ini.
 
-## Model PL dan pengujian lintas musim
+## Arsip model PL v2 dan pengujian lintas musim
 
-Bobot di `src/lib/math/pl.json` sudah siap digunakan. Model dilatih dengan 2.271 laga yang memenuhi syarat pada 2015/16–2021/22, dengan 2014/15 sebagai musim acuan pertama. Data [OpenFootball](https://github.com/openfootball/football.json) sampai 2023/24 serta arsip Football-Data.co.uk untuk 2024/25 dan 2025/26. Statistik gol per tim dinyatakan relatif terhadap rata-rata musim itu. Untuk laga tahun awal Y hanya tabel Y−1 yang diakses, serta hasil yang sudah selesai pada musim berjalan. Musim setelah batas pelatihan hanya menambah tabel acuan untuk musim berikutnya. Pembaruan setelah musim 2026/27 memerlukan tabel baru.
+Bobot lama ada di `src/lib/math/plFallback.json`. Model dilatih dengan 2.271 laga yang memenuhi syarat pada 2015/16–2021/22, dengan 2014/15 sebagai musim acuan pertama. Data [OpenFootball](https://github.com/openfootball/football.json) sampai 2023/24 serta arsip Football-Data.co.uk untuk 2024/25 dan 2025/26. Statistik gol per tim dinyatakan relatif terhadap rata-rata musim itu. Untuk laga tahun awal Y hanya tabel Y−1 yang diakses, serta hasil yang sudah selesai pada musim berjalan. Musim setelah batas pelatihan hanya menambah tabel acuan untuk musim berikutnya. Pembaruan setelah musim 2026/27 memerlukan tabel baru.
 
-Untuk melatih ulang, jalankan `node scripts/train.mjs 2021` diikuti daftar file JSON lengkap 2014/15 sampai 2025/26 secara berurutan, satu file per musim. Simpan stdout sebagai JSON UTF-8, cek hasil sebelum mengganti pl.json. Batas tahun 2021 menunjukkan tahun awal musim terakhir untuk melatih bobot. Regresi memakai penalti L2, memperhitungkan kandang, proyeksi Elo, gol dan kebobolan musim lalu, status pendatang baru dan proporsi musim yang sudah berlangsung. Naik turunnya rata-rata gol kompetisi diakomodasi dengan prior 60 laga.
+Untuk melatih versi baru dengan rating sebelumnya, jalankan `node scripts/train.mjs 2021` diikuti daftar file JSON lengkap 2014/15 sampai 2025/26 secara berurutan, satu file per musim. Simpan stdout sebagai JSON UTF-8, cek hasil sebelum mengganti pl.json. Batas tahun 2021 menunjukkan tahun awal musim terakhir untuk melatih bobot. Regresi memakai penalti L2, memperhitungkan kandang, proyeksi Elo, gol dan kebobolan musim lalu, status pendatang baru dan proporsi musim yang sudah berlangsung. Naik turunnya rata-rata gol kompetisi diakomodasi dengan prior 60 laga.
 
 Untuk mereproduksi evaluasi, konversi lima file [CSV liga Inggris](https://github.com/lemoniskartikeya/epl-match-outcome-prediction/tree/main/data) untuk 2022/23–2023/24 dan [arsip berikutnya](https://github.com/Lonjedzeke/football-model/tree/main/data) untuk 2024/25–2026/27 memakai skrip di atas. Batasi musim terakhir sampai 21 Desember 2026. Di PowerShell jalankan:
 
