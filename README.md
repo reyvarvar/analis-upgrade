@@ -1,6 +1,6 @@
 # Analis Upgrade
 
-Analisis pra-pertandingan untuk tujuh kompetisi. Jalankan di Node.js 22 dengan npm.
+Analisis pra-pertandingan untuk tujuh kompetisi. Jalankan di Node.js 22.18 atau lebih baru dengan npm.
 
 ## Menjalankan aplikasi
 
@@ -10,6 +10,14 @@ Analisis pra-pertandingan untuk tujuh kompetisi. Jalankan di Node.js 22 dengan n
 4. Untuk pengujian, jalankan `npm run build` lalu `npm test`. Server uji memakai data simulasi dan key dummy.
 
 Next.js membutuhkan runtime server untuk route API. Dashboard tidak memanggil AI berbayar. Jangan menaruh key di variabel NEXT_PUBLIC atau berkas frontend.
+
+## Prediksi awal dan jurnal
+
+Klik **Analisis Pertandingan** untuk menghitung satu laga. Regresi berjalan lokal pada server tanpa token AI. Untuk Premier League, jika data tersedia, laju gol aktif merupakan rata-rata 50/50 dari Elo dan regresi Poisson. Jika tidak tersedia atau kedua klub tidak ditemukan pada musim lalu, sistem memakai Elo. Kompetisi lain tetap memakai Elo. Kartu perbandingan memisahkan prediksi statistik dari probabilitas berdasarkan harga pasar.
+
+**Jurnal prediksi** menyimpan prediksi pertama untuk tiap laga sebelum kickoff, termasuk waktu pencatatan dan versi model, hingga 500 laga di localStorage browser. Gunakan **Periksa hasil** untuk mencocokkan hasil reguler yang sudah final pada musim berjalan. Satu permintaan per liga jika cache kosong. Jurnal tidak lintas perangkat dan hilang bila penyimpanan situs dihapus. Bandingkan keyakinan rata-rata dengan proporsi hasil benar dan Brier 1X2. Jurnal tidak melatih ulang model.
+
+DeepSeek hanya mengulas input satu pertandingan dari perintah lokal. Estimasi biaya Flash memakai jumlah token yang dilaporkan dan tarif 24 Desember 2026. Nilai nol untuk cache lokal berarti tidak ada panggilan DeepSeek baru. Cek tagihan aktual di penyedia.
 
 ## Pemakaian API per proses server
 
@@ -25,7 +33,7 @@ POST /api/analyze dan /api/odds menerima `{"leagueCode":"PL","matchId":123}` den
 
 Panel form menampilkan hingga 10 hasil reguler terbaru per tim di kompetisi musim berjalan. Lima hasil terakhir merupakan bagian dari sepuluh tersebut. Hanya pertandingan selesai dengan skor valid yang dipakai. Jika salah satu tim kurang dari lima laga, tidak ada prediksi. H2H hanya menampilkan pertemuan pada kompetisi dan musim yang sama.
 
-Model lama (baseline) memakai hingga 10 laga dan smoothing setara 5 laga rata-rata. Model aktif memutar ulang musim dari awal. Rating Elo (K=24, bonus kandang 50) berkontribusi 35% pada penyesuaian log laju gol. Sisanya berasal dari rating serangan dan pertahanan kedua tim yang diperbarui berdasarkan selisih gol aktual dan ekspektasi, dibatasi ±2 gol per pembaruan. Rata-rata gol liga distabilkan dengan prior 10 laga (1,5 kandang dan 1,2 tandang). Model Poisson independen, tanpa data tembakan, cedera atau susunan pemain sebagai fitur numerik. Parameter dipilih menggunakan log loss 1X2 di Premier League 2023/24 dan 2024/25. Kompetisi lain belum divalidasi.
+Model lama (baseline) memakai hingga 10 laga dan smoothing setara 5 laga rata-rata. Model Elo memutar ulang musim dari awal. Rating Elo (K=24, bonus kandang 50) berkontribusi 35% pada penyesuaian log laju gol. Sisanya berasal dari rating serangan dan pertahanan kedua tim yang diperbarui berdasarkan selisih gol aktual dan ekspektasi, dibatasi ±2 gol per pembaruan. Rata-rata gol liga distabilkan dengan prior 10 laga (1,5 kandang dan 1,2 tandang). Model Poisson independen, tanpa data tembakan, cedera atau susunan pemain sebagai fitur numerik. Parameter dipilih menggunakan log loss 1X2 di Premier League 2023/24 dan 2024/25. Kompetisi lain belum divalidasi.
 
 ## Backtest tanpa API
 
@@ -53,7 +61,7 @@ Tambahkan kolom keenam opsional pada setiap baris JSON, misalnya `{"home":2.1,"d
 
 ## Pembanding pasar
 
-Pasar menormalkan kebalikan harga desimal pada grup lengkap 1X2 atau total 2,5 secara terpisah. Gabungan adalah pembanding eksploratif (75% pasar, 25% model musim), tidak menentukan kandidat. Backtest menampilkan market dan blend untuk laga dengan kedua grup harga lengkap. Bandingkan ukuran sampel sebelum menarik kesimpulan. Bobot ini belum diuji prospektif.
+Pasar menormalkan kebalikan harga desimal pada grup lengkap 1X2 atau total 2,5 secara terpisah. Gabungan adalah pembanding eksploratif (75% pasar, 25% model aktif), tidak menentukan kandidat. Backtest menampilkan market dan blend untuk laga dengan kedua grup harga lengkap. Bandingkan ukuran sampel sebelum menarik kesimpulan. Bobot ini belum diuji prospektif.
 
 ### Kartu merah dan format CSV
 
@@ -61,7 +69,7 @@ Untuk arsip Football-Data.co.uk per musim, jalankan `python scripts/football_csv
 
 previousRed berarti minimal satu tim menerima kartu merah pada laga liga terakhirnya sebelum tanggal prediksi. noPreviousRed berarti keduanya nol. Jika data tidak tersedia, pertandingan tidak masuk kedua kelompok. Ini diagnostik observasional untuk model Elo + gol, bukan bukti pemain tertentu absen atau penyebab kekalahan. Data kartu laga yang diuji tidak digunakan untuk memprediksi laga itu sendiri.
 
-## Catatan evaluasi 24 Desember 2026
+## Arsip evaluasi Elo sebelum regresi lintas musim
 
 Data uji dari [arsip CSV](https://github.com/Lonjedzeke/football-model/tree/main/data), e0_2425.csv, e0_2526.csv, e0_2627.csv hingga 21 Desember 2026. Pengujian per tanggal mengecualikan seluruh pertandingan hari yang sama. Pada aplikasi dengan waktu kickoff lengkap, pertandingan lebih awal yang telah selesai bisa ikut dihitung. Model memperbarui rata-rata liga setelah semua laga yang memiliki waktu sama diproses.
 
@@ -72,3 +80,29 @@ Data uji dari [arsip CSV](https://github.com/Lonjedzeke/football-model/tree/main
 | 2026/27 sebagian | 110 | 51 | 51 | 53 | 53 | 12/20 | +4,63 |
 
 Hasil bersifat eksploratif. Musim 2024/25 termasuk data pemilihan model dan hasil 2026/27 sudah pernah diperiksa. Gabungan memakai harga penutupan yang mungkin berbeda dari harga saat analisis. Tidak ada pemakaian AI dalam evaluasi ini.
+
+## Model PL dan pengujian lintas musim
+
+Bobot di `src/lib/math/pl.json` sudah siap digunakan. Model dilatih dengan 2.271 laga yang memenuhi syarat pada 2015/16–2021/22, dengan 2014/15 sebagai musim acuan pertama. Data [OpenFootball](https://github.com/openfootball/football.json) sampai 2023/24 serta arsip Football-Data.co.uk untuk 2024/25 dan 2025/26. Statistik gol per tim dinyatakan relatif terhadap rata-rata musim itu. Untuk laga tahun awal Y hanya tabel Y−1 yang diakses, serta hasil yang sudah selesai pada musim berjalan. Musim setelah batas pelatihan hanya menambah tabel acuan untuk musim berikutnya. Pembaruan setelah musim 2026/27 memerlukan tabel baru.
+
+Untuk melatih ulang, jalankan `node scripts/train.mjs 2021` diikuti daftar file JSON lengkap 2014/15 sampai 2025/26 secara berurutan, satu file per musim. Simpan stdout sebagai JSON UTF-8, cek hasil sebelum mengganti pl.json. Batas tahun 2021 menunjukkan tahun awal musim terakhir untuk melatih bobot. Regresi memakai penalti L2, memperhitungkan kandang, proyeksi Elo, gol dan kebobolan musim lalu, status pendatang baru dan proporsi musim yang sudah berlangsung. Naik turunnya rata-rata gol kompetisi diakomodasi dengan prior 60 laga.
+
+Untuk mereproduksi evaluasi, konversi lima file [CSV liga Inggris](https://github.com/lemoniskartikeya/epl-match-outcome-prediction/tree/main/data) untuk 2022/23–2023/24 dan [arsip berikutnya](https://github.com/Lonjedzeke/football-model/tree/main/data) untuk 2024/25–2026/27 memakai skrip di atas. Batasi musim terakhir sampai 21 Desember 2026. Di PowerShell jalankan:
+
+```powershell
+$env:LEAGUE="PL"
+npm run backtest -- 2223.json 2324.json 2425.json 2526.json 2627.json
+Remove-Item Env:LEAGUE
+```
+
+Kolom combined adalah Elo sebelumnya, trained adalah regresi, pooled adalah model aktif dengan fallback Elo. Model tanpa harga dinilai pada 1.429 laga yang sama. Market adalah harga penutupan setelah normalisasi. Blend memakai 75% pasar dan 25% model aktif. Pengujian ini eksploratif karena beberapa varian sudah dibandingkan pada periode tersebut.
+
+| Metrik | Elo awal | Model aktif | Pasar penutupan |
+|---|---:|---:|---:|
+| 1X2 benar | 738 | 740 | 779 |
+| Log loss 1X2 | 0,9988 | 0,9923 | 0,9702 |
+| Brier 1X2 | 0,5970 | 0,5927 | 0,5769 |
+| O/U 2,5 benar | 834 | 827 | 835 |
+| Brier Over 2,5 | 0,2439 | 0,2425 | 0,2393 |
+
+Simulasi harga penutupan satu unit per kandidat, bukan prediksi penghasilan. Aturan lama menghasilkan −0,79 unit untuk 299 kandidat. Mengganti model tanpa mengubah ambang menghasilkan −3,30 unit untuk 139 kandidat (74 benar). Perbaikan kualitas probabilitas tidak membuktikan berkurangnya kerugian. Panel simulasi ditutup secara default.
