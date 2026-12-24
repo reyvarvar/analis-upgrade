@@ -32,6 +32,9 @@ function score(rows) {
 
 const files = process.argv.slice(2);
 const teams = new Map();
+const shots = files[0] === '--shots';
+if (shots) files.shift();
+if (shots && files[0] !== '--previous') throw Error('Use --shots --previous with a calibration season');
 const carry = files[0] === '--previous';
 let last = carry ? season(files.splice(0,2)[1], teams) : null;
 const aggregate = {};
@@ -44,6 +47,19 @@ for (const file of files) {
       last.some(g => g.utcDate >= games[0].utcDate)))
     throw Error('Expected consecutive seasons, oldest first');
   const previous = last ? finalRatings(history(last, {id:-1, utcDate: games[0].utcDate})) : null;
+  // Calibrate conversion only on last season. Never use target-match shots.
+  let signal;
+  if (shots) {
+    const valid = m => ['HST','AST'].every(k => Number.isInteger(m.cards?.[k]) && m.cards[k]>=0);
+    const sample = last.filter(valid);
+    const count = sample.reduce((s,m)=>s+m.cards.HST+m.cards.AST,0);
+    if (!count || !games.some(valid)) throw Error('Missing shots on target');
+    const conversion = sample.reduce((s,m)=>s+m.score.fullTime.home+m.score.fullTime.away,0)/count;
+    signal = m => valid(m) ? [
+      0.3*m.score.fullTime.home + 0.7*m.cards.HST*conversion,
+      0.3*m.score.fullTime.away + 0.7*m.cards.AST*conversion,
+    ] : null;
+  }
   if (carry) last = games;
   const results = {};
   const picks = [];
@@ -67,7 +83,7 @@ for (const file of files) {
       );
       return last.cards?.[last.homeTeam.id === id ? 'HR' : 'AR'];
     });
-    const variants = { baseline: base, combined: ratedGoals(prior, fixture, undefined, undefined, previous) };
+    const variants = { baseline: base, combined: ratedGoals(prior, fixture, undefined, undefined, previous, signal) };
     const projection =
       process.env.LEAGUE === 'PL'
         ? predictSeason(prior, fixture, variants.combined, fit)

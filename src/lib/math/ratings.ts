@@ -28,6 +28,7 @@ function replay(
   rate: number,
   weight: number,
   start: (id: number) => Rating,
+  signal?: (m: MatchData) => [number,number] | null,
 ) {
   const table: Ratings = new Map();
   const get = (id: number) => {
@@ -74,8 +75,9 @@ function replay(
       y = m.score!.fullTime!.away!;
     const expected = forecast(h, a);
     const surprise = (v: number) => rate * Math.max(-2, Math.min(2, v));
-    const hx = surprise(x - expected.homeGoals),
-      ax = surprise(y - expected.awayGoals);
+    const [sx,sy] = signal?.(m) ?? [x,y];
+    const hx = surprise(sx - expected.homeGoals),
+      ax = surprise(sy - expected.awayGoals);
     const delta =
       24 *
       ((x === y ? 0.5 : x > y ? 1 : 0) -
@@ -100,8 +102,9 @@ export function ratedGoals(
   rate = 0.05,
   weight = 0.35,
   previous: Ratings | null = null,
+  signal?: (m: MatchData) => [number,number] | null,
 ) {
-  const { get, forecast } = replay(games, rate, weight, carryOver(previous));
+  const { get, forecast } = replay(games, rate, weight, carryOver(previous), signal);
   return forecast(get(fixture.homeTeam.id), get(fixture.awayTeam.id));
 }
 
