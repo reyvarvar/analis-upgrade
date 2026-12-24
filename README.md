@@ -9,6 +9,8 @@ Analisis pra-pertandingan untuk tujuh kompetisi. Jalankan di Node.js 22.18 atau 
 3. Jalankan `npm run dev` lalu buka http://localhost:3000.
 4. Untuk pengujian, jalankan `npm run build` lalu `npm test`. Server uji memakai data simulasi dan key dummy.
 
+Untuk pengaturan lewat browser, jalankan `npm run dev` lalu buka **Atur API** di localhost. Masukkan key atau impor file konfigurasi yang dibagikan tim secara pribadi. Impor hanya mengambil `FOOTBALL_DATA_KEY`, `ODDS_API_KEY` dan `API_FOOTBALL_KEY` (cadangan). Key AI pribadi opsional. Menu membuat file baru dengan batas AI nol tanpa mengirim key ke server. Simpan sebagai `.env.local` di sebelah `package.json` lalu restart server. Jika sudah punya file konfigurasi, gabungkan manual. Jangan unggah file berisi key.
+
 Next.js membutuhkan runtime server untuk route API. Dashboard tidak memanggil AI berbayar. Jangan menaruh key di variabel NEXT_PUBLIC atau berkas frontend.
 
 ## Prediksi awal dan jurnal

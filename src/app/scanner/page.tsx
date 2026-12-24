@@ -1,5 +1,6 @@
 'use client';
 
+import { ApiSetup } from '@/components/layout/ApiSetup';
 import { Journal } from '@/components/match/Journal';
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -120,6 +121,7 @@ export default function Home() {
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
               Poisson Live Feed
             </div>
+            <ApiSetup />
           </div>
         </div>
       </header>

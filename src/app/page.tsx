@@ -1,5 +1,6 @@
 'use client';
 
+import { ApiSetup } from '@/components/layout/ApiSetup';
 import { Journal } from '@/components/match/Journal';
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
@@ -85,7 +86,7 @@ export default function Home() {
               <div className="w-10 h-10 rounded-full bg-[#E8354A] flex items-center justify-center shadow-md">
                 <span className="text-white font-black text-base tracking-tighter">PA</span>
               </div>
-              <span className="text-lg font-black tracking-widest text-white uppercase font-mono">
+              <span className="hidden lg:inline text-lg font-black tracking-widest text-white uppercase font-mono">
                 PARLAY ANALYTICS
               </span>
             </Link>
@@ -120,6 +121,7 @@ export default function Home() {
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
               Poisson Live Feed
             </div>
+            <ApiSetup />
           </div>
         </div>
       </header>
