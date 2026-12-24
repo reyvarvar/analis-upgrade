@@ -83,3 +83,13 @@ test('Journal validates legacy rows and compares only paired games', () => {
   assert.throws(()=>validateEntries([{...row,market:[20,20,20]}]));
   assert.throws(()=>validateEntries([{...row,prices:['bad']}]));
 });
+
+import {history} from '../src/lib/math/form.ts';
+import {carryOver, finalRatings} from '../src/lib/math/ratings.ts';
+test('Exclude earlier results on the same UTC day and regress prior ratings',()=>{
+  const match = {id:1,status:'FINISHED',utcDate:'2024-01-04T12:00Z',homeTeam:{id:5},awayTeam:{id:7},score:{fullTime:{home:4,away:1}}};
+  assert.equal(history([match],{id:3,utcDate:'2024-01-04T21:00Z'}).length,0);
+  const table=finalRatings([match]);
+  assert.equal(carryOver(table)(5).elo,table.get(5).elo*0.7);
+  assert.equal(carryOver(table)(8).elo,-40);
+});

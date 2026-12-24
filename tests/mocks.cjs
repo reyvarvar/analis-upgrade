@@ -55,6 +55,11 @@ global.fetch = async (input) => {
     if (path.includes('spain')) outcomes.forEach((row) => (row.point = 2.5));
     return Response.json([event]);
   }
+  if (url.searchParams.has("season")) {
+    if (!path.includes("/PL/")) return new Response(null, {status:403});
+    const year=Number(url.searchParams.get("season"));
+    return Response.json({matches:Array.from({length:380},(_,i)=>({...history[i%12],id:1000+i,utcDate:year+"-12-10T12:00:00Z"}))});
+  }
   if (path.includes('/CL/')) return new Response(null, { status: 429 });
   if (path === '/v4/matches')
     return Response.json({
