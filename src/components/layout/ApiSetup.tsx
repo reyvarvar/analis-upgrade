@@ -16,6 +16,7 @@ export function ApiSetup() {
   const [local, setLocal] = useState(false);
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
+  const [limit, setLimit] = useState('150');
 
   useEffect(() => {
     setLocal(['localhost', '127.0.0.1', '[::1]'].includes(location.hostname));
@@ -36,7 +37,7 @@ export function ApiSetup() {
 
   function download() {
     try {
-      const url = URL.createObjectURL(new Blob([localConfig(keys)], {type: 'text/plain'}));
+      const url = URL.createObjectURL(new Blob([localConfig(keys, keys.DEEPSEEK_API_KEY ? Number(limit) : 0)], {type: 'text/plain'}));
       const link = document.createElement('a');
       link.href = url;
       link.download = '.env.local';
@@ -77,8 +78,14 @@ export function ApiSetup() {
           {teamKeys.map(field)}
           <h3 className="font-bold">AI pribadi · opsional</h3>
           {personalKeys.map(field)}
+          <label className="block text-sm text-zinc-300">
+            Batas analisis DeepSeek per bulan
+            <input type="number" min="0" max="500" value={limit}
+              onChange={e => setLimit(e.target.value)}
+              className="mt-1 block w-full rounded-lg bg-zinc-900 border border-zinc-700 p-2 text-white" />
+          </label>
         </div>
-        <p className="text-sm text-zinc-300">Batas AI awal 0. Simpan file di sebelah package.json. Jika sudah ada .env.local, gabungkan isinya secara manual agar pengaturan lama tetap ada. Jangan bagikan file pribadi.</p>
+        <p className="text-sm text-zinc-300">Batas DeepSeek hanya berlaku jika key-nya diisi. Gemini tetap nonaktif. Simpan file di sebelah package.json. Jika sudah ada .env.local, gabungkan isinya secara manual agar pengaturan lama tetap ada. Jangan bagikan file pribadi.</p>
         <button onClick={download} className="mt-4 w-full rounded-xl bg-rose-600 p-3 font-bold">Unduh .env.local</button>
         <p role="status" className="mt-2 text-sm text-amber-200">{message}</p>
       </dialog>

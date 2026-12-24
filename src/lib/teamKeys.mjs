@@ -20,9 +20,12 @@ export function readTeam(text) {
   return values;
 }
 
-export function localConfig(values) {
+export function localConfig(values, deepseekLimit = 0) {
+  const limit = Number(deepseekLimit);
+  if (!Number.isInteger(limit) || limit < 0 || limit > 500)
+    throw Error('Batas DeepSeek harus 0 sampai 500.');
   if (!token(values.FOOTBALL_DATA_KEY)) throw Error('Isi key Football-Data untuk jadwal.');
   return [...teamKeys, ...personalKeys]
     .map(name => name + '=' + token(values[name]) + '\n').join('') +
-    'DEEPSEEK_REQUEST_LIMIT=0\nGEMINI_REQUEST_LIMIT=0\n';
+    'DEEPSEEK_REQUEST_LIMIT=' + limit + '\nGEMINI_REQUEST_LIMIT=0\n';
 }
