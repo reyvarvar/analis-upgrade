@@ -53,13 +53,30 @@ export async function getOddsForLeague(sport: string) {
   return requestData<OddsResponse[]>('odds', sport, 3600, url);
 }
 
+// Kiri: nama hasil normalisasi dari salah satu penyedia. Kanan: nama baku.
+const ALIAS: Record<string, string> = {
+  brightonandhovealbion: 'brighton',
+  brightonhovealbion: 'brighton',
+  brightonhove: 'brighton',
+  bayernmunchen: 'bayern',
+  bayernmunich: 'bayern',
+  internazionalemilano: 'inter',
+  intermilan: 'inter',
+  clubatleticodemadrid: 'atleticomadrid',
+  atleti: 'atleticomadrid',
+  sportingclubedeportugal: 'sporting',
+  sportingcp: 'sporting',
+  sportinglisbon: 'sporting',
+};
+
 function normalize(name: string) {
-  return name
+  const key = name
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\b(fc|cf|sc|afc)\b/g, '')
     .replace(/[^a-z0-9]/g, '');
+  return ALIAS[key] ?? key;
 }
 export function findMatchingOdds(
   list: OddsResponse[],
