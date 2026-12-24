@@ -31,16 +31,48 @@ export function ApiSetup() {
     );
   }
 
+  const picker = (window as Window & {
+    showDirectoryPicker?: (options: {mode:string}) => Promise<FileSystemDirectoryHandle>
+  }).showDirectoryPicker;
+
+  async function saveInProject() {
+    if (!picker) return;
+    try {
+      const config = localConfig(keys, keys.DEEPSEEK_API_KEY ? Number(limit) : 0);
+      const directory = await picker.call(window, {mode:'readwrite'});
+      const manifest = await (await directory.getFileHandle('package.json')).getFile();
+      if (JSON.parse(await manifest.text()).name !== 'parlay-analytics') {
+        setMessage('Pilih folder analis-upgrade yang berisi package.json.');
+        return;
+      }
+      const file = await directory.getFileHandle('.env.local', {create:true});
+      if ((await file.getFile()).size > 0) {
+        setMessage('.env.local sudah berisi data. Gunakan unduhan dan gabungkan manual agar key lama tetap aman.');
+        return;
+      }
+      const stream = await file.createWritable();
+      await stream.write(config);
+      await stream.close();
+      setKeys({});
+      setMessage('.env.local tersimpan. Jalankan ulang npm run dev.');
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      setMessage(error instanceof DOMException || error instanceof SyntaxError
+        ? 'Periksa izin dan pilih folder analis-upgrade, atau gunakan unduhan manual.'
+        : (error as Error).message);
+    }
+  }
+
   function download() {
     try {
-      const url = URL.createObjectURL(new Blob([localConfig(keys, keys.DEEPSEEK_API_KEY ? Number(limit) : 0)], {type: 'text/plain'}));
+      const url = URL.createObjectURL(new Blob([localConfig(keys, keys.DEEPSEEK_API_KEY ? Number(limit) : 0)], {type: 'application/octet-stream'}));
       const link = document.createElement('a');
       link.href = url;
       link.download = '.env.local';
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
       setKeys({});
-      setMessage('Cek nama file .env.local di folder proyek, lalu restart npm run dev.');
+      setMessage('Jika unduhan bernama env.local atau berakhiran .txt, ubah namanya menjadi .env.local. Simpan di sebelah package.json lalu restart npm run dev.');
     } catch (error) {
       setMessage((error as Error).message);
     }
@@ -82,6 +114,7 @@ export function ApiSetup() {
           </label>
         </div>
         <p className="text-sm text-zinc-300">Batas DeepSeek hanya berlaku jika key-nya diisi. Gemini tetap nonaktif. Simpan file di sebelah package.json. Jika sudah ada .env.local, gabungkan isinya secara manual agar pengaturan lama tetap ada. Jangan bagikan file pribadi.</p>
+        {picker && <button onClick={saveInProject} className="mt-4 w-full rounded-xl bg-zinc-700 p-3 font-bold">Simpan di folder proyek</button>}
         <button onClick={download} className="mt-4 w-full rounded-xl bg-rose-600 p-3 font-bold">Unduh .env.local</button>
         <p role="status" className="mt-2 text-sm text-amber-200">{message}</p>
       </dialog>
