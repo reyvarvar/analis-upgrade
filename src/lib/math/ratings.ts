@@ -1,6 +1,6 @@
 import type { MatchData } from '@/types/match';
 
-interface Rating {
+export interface Rating {
   attack: number;
   defence: number;
   elo: number;
@@ -8,17 +8,30 @@ interface Rating {
 const fresh = (): Rating => ({ attack: 0, defence: 0, elo: 0 });
 const limit = (x: number) => Math.min(5, Math.max(0.1, x));
 
+export type Ratings = Map<number, Rating>;
+
+// Bawa sebagian rating akhir musim lalu. Tim promosi mulai sedikit di bawah rata-rata.
+export function carryOver(previous: Ratings | null, keep = 0.7) {
+  return (id: number): Rating => {
+    if (!previous?.size) return fresh();
+    const old = previous.get(id);
+    return old
+      ? { attack: old.attack * keep, defence: old.defence * keep, elo: old.elo * keep }
+      : { attack: -0.15, defence: -0.15, elo: -40 };
+  };
+}
+
 // Replay the season oldest first. A surprise against a strong opponent
 // matters more than the same score against a weak one.
-export function ratedGoals(
+function replay(
   games: MatchData[],
-  fixture: MatchData,
-  rate = 0.05,
-  weight = 0.35,
+  rate: number,
+  weight: number,
+  start: (id: number) => Rating,
 ) {
-  const table = new Map<number, Rating>();
+  const table: Ratings = new Map();
   const get = (id: number) => {
-    if (!table.has(id)) table.set(id, fresh());
+    if (!table.has(id)) table.set(id, start(id));
     return table.get(id)!;
   };
   let homeSum = 0,
@@ -78,5 +91,21 @@ export function ratedGoals(
     batchSize++;
   }
   flush();
+  return { table, get, forecast };
+}
+
+export function ratedGoals(
+  games: MatchData[],
+  fixture: MatchData,
+  rate = 0.05,
+  weight = 0.35,
+  previous: Ratings | null = null,
+) {
+  const { get, forecast } = replay(games, rate, weight, carryOver(previous));
   return forecast(get(fixture.homeTeam.id), get(fixture.awayTeam.id));
+}
+
+// games: hasil lengkap musim lalu, terbaru di depan (keluaran history()).
+export function finalRatings(games: MatchData[], previous: Ratings | null = null) {
+  return replay(games, 0.05, 0.35, carryOver(previous)).table;
 }
