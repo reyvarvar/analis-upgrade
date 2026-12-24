@@ -39,7 +39,10 @@ export default function Home() {
 
     try {
       const response = await fetch(`/api/matches?league=${selectedLeague}`);
-      if (!response.ok) throw new Error('Gagal mengambil data pertandingan');
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.error || 'Gagal mengambil data pertandingan');
+      }
 
       const data = await response.json();
       setMatches(data.matches || []);

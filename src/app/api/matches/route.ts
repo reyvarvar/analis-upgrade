@@ -6,7 +6,9 @@ export async function GET(request: Request) {
   if (!data)
     return Response.json(
       {
-        error: 'Jadwal belum tersedia. Periksa akses atau kuota Football-Data.',
+        error: !process.env.FOOTBALL_DATA_KEY && process.env.NODE_ENV === 'development'
+          ? 'FOOTBALL_DATA_KEY belum diisi. Buka Atur API di localhost, simpan .env.local lalu restart server.'
+          : 'Jadwal belum tersedia. Periksa akses atau kuota Football-Data.',
       },
       { status: 503 },
     );
