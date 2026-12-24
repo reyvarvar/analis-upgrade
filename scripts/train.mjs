@@ -2,16 +2,17 @@
 // Arguments: final training season start year, followed by complete PL seasons.
 import { season } from './season.mjs';
 import { history, estimate } from '../src/lib/math/form.ts';
-import { ratedGoals } from '../src/lib/math/ratings.ts';
+import { ratedGoals, finalRatings } from '../src/lib/math/ratings.ts';
 import { club, design, seasonYear } from '../src/lib/math/seasonModel.ts';
 
 const [, , cutoff, ...files] = process.argv;
 const trainedThrough = Number(cutoff);
 const seasons = {};
 const rows = [];
-let previous;
+let previous, lastRatings = null;
+const teams = new Map();
 for (const file of files) {
-  const games = season(file);
+  const games = season(file, teams);
   const year = seasonYear(games[0].utcDate);
   const totals = new Map();
   const pairings = new Set();
@@ -47,7 +48,7 @@ for (const file of files) {
     for (const m of games) {
       const prior = history(games, m);
       if (!estimate(prior, m)) continue;
-      const inputs = design(prior, m, ratedGoals(prior, m), seasons);
+      const inputs = design(prior, m, ratedGoals(prior, m, undefined, undefined, lastRatings), seasons);
       if (!inputs) continue;
       rows.push(
         [inputs[0], m.score.fullTime.home],
@@ -55,6 +56,7 @@ for (const file of files) {
       );
     }
   }
+  lastRatings = finalRatings(history(games, {id:-1, utcDate: (year + 1) + '-08-01'}));
   seasons[year] = Object.fromEntries(
     [...totals]
       .sort()

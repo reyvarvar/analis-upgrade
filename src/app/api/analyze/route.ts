@@ -1,3 +1,4 @@
+import fallback from '@/lib/math/plFallback.json';
 import { predictSeason, adjustedGoals, seasonYear } from '@/lib/math/seasonModel';
 import fit from '@/lib/math/pl.json';
 import { reference } from '@/lib/math/market';
@@ -40,13 +41,13 @@ export async function POST(request: Request) {
       'Belum cukup data musim ini. Minimal 5 laga valid per tim dan statistik gol liga diperlukan.',
       422,
     );
-  const carry = ['PD', 'SA', 'BL1', 'FL1'].includes(code);
+  const carry = ['PL', 'PD', 'SA', 'BL1', 'FL1'].includes(code);
   const old = carry ? history(await getPreviousSeason(code, seasonYear(match.utcDate)), match) : [];
   const expected = ['BL1', 'FL1'].includes(code) ? 306 : 380;
   const previous = old.length === expected ? finalRatings(old) : null;
   const rated = ratedGoals(prior, match, undefined, undefined, previous);
   const projection =
-    code === 'PL' ? predictSeason(prior, match, rated, fit) : null;
+    code === 'PL' ? predictSeason(prior, match, rated, previous ? fit : fallback) : null;
   const active = adjustedGoals(rated, projection);
   const poisson = runPoissonModel(active.homeGoals, active.awayGoals);
   const raw = projection
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
       awayTeam: match.awayTeam.name,
     },
     analysis: {
-      modelVersion: projection ? 'pl-poisson-v2' : previous ? 'elo-v2-prior' : 'elo-v2',
+      modelVersion: projection ? (previous ? 'pl-poisson-v3' : 'pl-poisson-v2') : previous ? 'elo-v2-prior' : 'elo-v2',
       priorMatches: prior.length,
       raw: raw
         ? { probabilities: raw.probabilities, over25: raw.overUnder.over25 }
