@@ -579,7 +579,9 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                   </section>
                 )}
                 {bestPick && (
-                  <div>
+                  <details className="rounded-xl border border-amber-900/60 p-4">
+                    <summary className="cursor-pointer text-sm text-amber-200">Lihat simulasi · hasil uji historis masih negatif</summary>
+                    <p className="text-xs text-zinc-400 mt-2 mb-4">Simulasi EPL 2022/23 hingga 21 Desember 2026 menghasilkan 74 benar dari 139 kandidat dan −3,30 unit. Belum terbukti mengurangi kerugian.</p>
                     <p className="text-xs font-bold tracking-widest text-zinc-400 uppercase mb-2.5 flex items-center gap-1.5">
                       <Target className="w-4 h-4" style={{ color: primaryTheme.textOnDark }} />
                       Kandidat simulasi · aturan belum terbukti
@@ -660,7 +662,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                         </div>
                       )}
                     </button>
-                  </div>
+                  </details>
                 )}
 
                 <div>
