@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test tests/teamKeys.test.mjs tests/markets.test.mjs tests/advisor.test.mjs tests/season.test.mjs tests/routes.test.cjs",
+    "test": "node --test tests/teamKeys.test.mjs tests/markets.test.mjs tests/advisor.test.mjs tests/premium.test.mjs tests/season.test.mjs tests/routes.test.cjs",
     "backtest": "node scripts/backtest.mjs",
     "review": "node --env-file-if-exists=.env.local scripts/advisor.mjs",
     "train": "node scripts/train.mjs"

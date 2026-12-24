@@ -22,7 +22,7 @@ export async function reserve(root, service, limit) {
   throw Error('Batas lokal tercapai: ' + service);
 }
 
-async function post(url, headers, body) {
+export async function post(url, headers, body) {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...headers },

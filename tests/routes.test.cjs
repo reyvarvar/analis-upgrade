@@ -17,7 +17,7 @@ const server = spawn(
     port,
   ],
   {
-    env: { ...process.env, FOOTBALL_DATA_KEY: 'test', ODDS_API_KEY: 'test' },
+    env: { ...process.env, FOOTBALL_DATA_KEY: 'test', ODDS_API_KEY: 'test', DEEPSEEK_API_KEY: '', DEEPSEEK_REQUEST_LIMIT: '0' },
     stdio: 'inherit',
   },
 );
@@ -104,4 +104,17 @@ test('Results endpoint only exposes finished regular scores',async()=>{
  assert.ok(results.length>0);
  assert.ok(results.every(r=>r.id<50 && r.h===2 && r.a===1));
  assert.equal((await fetch(base+'/api/results?league=ALL')).status,400);
+});
+test('Premium endpoint is local, same-origin and off by default', async () => {
+  const post = (headers) =>
+    fetch(base + '/api/premium', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ leagueCode: 'PL', matchId: 101 }),
+    });
+  assert.equal((await get('premium')).enabled, false);
+  assert.equal((await post({})).status, 403);
+  assert.equal((await post({ origin: 'https://example.com' })).status, 403);
+  assert.equal((await post({ origin: base, 'x-forwarded-for': '203.0.113.5' })).status, 403);
+  assert.equal((await post({ origin: base })).status, 409);
 });
