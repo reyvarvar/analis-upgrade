@@ -98,3 +98,19 @@ test('No sources means no follow-up call', async (t) => {
   await assert.rejects(review('PL', 1, 'dual', env, dir), /sumber/);
   assert.equal(await reserve(dir, 'deepseek', 1), 1);
 });
+import { tokenEstimate } from '../scripts/advisor.mjs';
+test('Estimate only billed Flash tokens and return null on missing usage', () => {
+  assert.deepEqual(
+    tokenEstimate({ prompt_tokens: 1500, completion_tokens: 350 }),
+    { peakUSD: 0.00087, offPeakUSD: 0.000435 },
+  );
+  assert.equal(
+    tokenEstimate({
+      prompt_tokens: 1000,
+      prompt_cache_hit_tokens: 1000,
+      completion_tokens: 0,
+    }).peakUSD,
+    0.000006,
+  );
+  assert.equal(tokenEstimate(undefined), null);
+});

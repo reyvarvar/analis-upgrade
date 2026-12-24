@@ -35,11 +35,26 @@ async function post(url, headers, body) {
   return res.json();
 }
 
+// Flash list prices on 2026-12-24. Report both time bands, never infer
+// account balance or charge the local cache as another completion.
+export function tokenEstimate(usage) {
+  const input = usage?.prompt_tokens,
+    output = usage?.completion_tokens;
+  const hit = usage?.prompt_cache_hit_tokens ?? 0;
+  if (
+    ![input, output, hit].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+    hit > input
+  )
+    return null;
+  const peak = ((input - hit) * 0.3 + hit * 0.006 + output * 1.2) / 1e6;
+  return { offPeakUSD: +(peak / 2).toFixed(9), peakUSD: +peak.toFixed(9) };
+}
+
 export async function explain(input, env, root) {
   const prompt = JSON.stringify(input);
   if (Buffer.byteLength(prompt) > 4800) throw Error('Input terlalu panjang');
   if (!env.DEEPSEEK_API_KEY) throw Error('DEEPSEEK_API_KEY belum diisi');
-  await reserve(root, 'deepseek', env.DEEPSEEK_REQUEST_LIMIT);
+  const attempt = await reserve(root, 'deepseek', env.DEEPSEEK_REQUEST_LIMIT);
   const data = await post(
     'https://api.deepseek.com/chat/completions',
     { Authorization: 'Bearer ' + env.DEEPSEEK_API_KEY },
@@ -60,7 +75,12 @@ export async function explain(input, env, root) {
   );
   const text = data.choices?.[0]?.message?.content?.trim();
   if (!text) throw Error('Respons DeepSeek kosong');
-  return { text, usage: data.usage };
+  return {
+    text,
+    usage: data.usage,
+    attempt,
+    estimate: tokenEstimate(data.usage),
+  };
 }
 
 async function research(match, env, root) {
@@ -150,7 +170,12 @@ export async function review(
   const file = root + '/' + hash + '.json';
   try {
     const cache = JSON.parse(await readFile(file, 'utf8'));
-    if (Date.now() - cache.created < 3600000) return cache;
+    if (Date.now() - cache.created < 3600000)
+      return {
+        ...cache,
+        cached: true,
+        summary: { ...cache.summary, estimate: { offPeakUSD: 0, peakUSD: 0 } },
+      };
   } catch (e) {
     if (e.code !== 'ENOENT') throw e;
   }
