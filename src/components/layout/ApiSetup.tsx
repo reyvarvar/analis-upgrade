@@ -15,7 +15,7 @@ export function ApiSetup() {
   const local = useSyncExternalStore(() => () => {}, () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), () => false);
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [message, setMessage] = useState('');
-  const [limit, setLimit] = useState('150');
+  const [limit, setLimit] = useState('0');
 
   if (!local || process.env.NODE_ENV !== 'development') return null;
 

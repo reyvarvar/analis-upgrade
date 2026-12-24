@@ -17,7 +17,7 @@ const server = spawn(
     port,
   ],
   {
-    env: { ...process.env, FOOTBALL_DATA_KEY: 'test', ODDS_API_KEY: 'test', DEEPSEEK_API_KEY: '', DEEPSEEK_REQUEST_LIMIT: '0' },
+    env: { ...process.env, DEEPSEEK_API_KEY: '', DEEPSEEK_REQUEST_LIMIT: '0', FOOTBALL_DATA_KEY: 'test', ODDS_API_KEY: 'test', DEEPSEEK_API_KEY: '', DEEPSEEK_REQUEST_LIMIT: '0' },
     stdio: 'inherit',
   },
 );
