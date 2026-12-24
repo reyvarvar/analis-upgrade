@@ -1,3 +1,4 @@
+import { ratedGoals } from '@/lib/math/ratings';
 import { getMatches, leagues, upcoming } from '@/lib/api/footballData';
 import {
   getOddsForLeague,
@@ -29,13 +30,15 @@ export async function POST(request: Request) {
   const match = data.matches.find((m) => m.id === id);
   if (!match || !upcoming(match))
     return fail('Laga belum tersedia atau sudah dimulai.', 422);
-  const sample = estimate(history(data.matches, match), match);
+  const prior = history(data.matches, match);
+  const sample = estimate(prior, match);
   if (!sample)
     return fail(
       'Belum cukup data musim ini. Minimal 5 laga valid per tim dan statistik gol liga diperlukan.',
       422,
     );
-  const poisson = runPoissonModel(sample.homeGoals, sample.awayGoals);
+  const rated = ratedGoals(prior, match);
+  const poisson = runPoissonModel(rated.homeGoals, rated.awayGoals);
   let odds = null;
   try {
     const list = await getOddsForLeague(LEAGUE_TO_ODDS_SPORT[code]);
@@ -65,7 +68,7 @@ export async function POST(request: Request) {
       awayTeam: match.awayTeam.name,
     },
     analysis: {
-      dataSource: 'Football-Data · ' + code + ' · musim ini',
+      dataSource: 'Football-Data · ' + code + ' · Elo + Poisson',
       oddsSource: odds ? odds.bookmaker + ' (UK)' : 'Odds tidak tersedia',
       form: { home: sample.home, away: sample.away },
       expectedGoals: poisson.expectedGoals,

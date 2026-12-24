@@ -23,9 +23,9 @@ Next.js membutuhkan runtime server untuk route API. Tidak ada panggilan DeepSeek
 
 POST /api/analyze dan /api/odds menerima `{"leagueCode":"PL","matchId":123}` dengan ID aktual dari daftar pertandingan. GET /api/h2h memerlukan league dan matchId.
 
-Model memakai hingga 10 hasil reguler terbaru per tim di kompetisi musim berjalan. Lima hasil terakhir merupakan bagian dari sepuluh tersebut. Hanya pertandingan selesai dengan skor valid yang dipakai. Jika salah satu tim kurang dari lima laga, tidak ada prediksi. H2H hanya menampilkan pertemuan pada kompetisi dan musim yang sama.
+Panel form menampilkan hingga 10 hasil reguler terbaru per tim di kompetisi musim berjalan. Lima hasil terakhir merupakan bagian dari sepuluh tersebut. Hanya pertandingan selesai dengan skor valid yang dipakai. Jika salah satu tim kurang dari lima laga, tidak ada prediksi. H2H hanya menampilkan pertemuan pada kompetisi dan musim yang sama.
 
-Laju cetak dan kebobolan disesuaikan dengan lima laga berbobot rata-rata kompetisi untuk meredam sampel kecil. Proyeksi gol memakai rata-rata kandang atau tandang liga dikali kekuatan serang dan kelemahan bertahan lawan. Proyeksi dibatasi 0,1 sampai 5 per tim. Model Poisson independen ini belum dikalibrasi pada data historis. Selisih peluang terhadap kebalikan odds dalam poin persentase belum memperhitungkan margin pasar. Ambang tampilan 2 poin persentase merupakan heuristik.
+Model lama (baseline) memakai hingga 10 laga dan smoothing setara 5 laga rata-rata. Model aktif memutar ulang musim dari awal. Rating Elo (K=24, bonus kandang 50) berkontribusi 35% pada penyesuaian log laju gol. Sisanya berasal dari rating serangan dan pertahanan kedua tim yang diperbarui berdasarkan selisih gol aktual dan ekspektasi, dibatasi ±2 gol per pembaruan. Rata-rata gol liga distabilkan dengan prior 10 laga (1,5 kandang dan 1,2 tandang). Model Poisson independen, tanpa data tembakan, cedera atau susunan pemain sebagai fitur numerik. Parameter dipilih menggunakan log loss 1X2 di Premier League 2023/24 dan 2024/25. Kompetisi lain belum divalidasi.
 
 ## Backtest tanpa API
 

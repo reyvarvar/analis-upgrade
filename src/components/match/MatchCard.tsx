@@ -544,7 +544,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                       })}
                     </div>
                   ))}
-                  <p className="text-xs text-zinc-400">W menang · D seri · L kalah. Model memakai hingga 10 laga terakhir. Tanda — berarti odds tidak tersedia.</p>
+                  <p className="text-xs text-zinc-400">W menang · D seri · L kalah. Model memakai seluruh hasil valid musim ini. Form 5 dan 10 laga untuk perbandingan. Tanda — berarti odds tidak tersedia.</p>
                 </section>
 
                 {bestPick && recMeta && (
