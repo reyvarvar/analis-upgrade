@@ -1,8 +1,8 @@
-import { predictSeason, adjustedGoals } from '@/lib/math/seasonModel';
+import { predictSeason, adjustedGoals, seasonYear } from '@/lib/math/seasonModel';
 import fit from '@/lib/math/pl.json';
 import { reference } from '@/lib/math/market';
-import { ratedGoals } from '@/lib/math/ratings';
-import { getMatches, leagues, upcoming } from '@/lib/api/footballData';
+import { ratedGoals, finalRatings } from '@/lib/math/ratings';
+import { getMatches, getPreviousSeason, leagues, upcoming } from '@/lib/api/footballData';
 import {
   getOddsForLeague,
   parseOddsData,
@@ -40,7 +40,11 @@ export async function POST(request: Request) {
       'Belum cukup data musim ini. Minimal 5 laga valid per tim dan statistik gol liga diperlukan.',
       422,
     );
-  const rated = ratedGoals(prior, match);
+  const carry = ['PD', 'SA', 'BL1', 'FL1'].includes(code);
+  const old = carry ? history(await getPreviousSeason(code, seasonYear(match.utcDate)), match) : [];
+  const expected = ['BL1', 'FL1'].includes(code) ? 306 : 380;
+  const previous = old.length === expected ? finalRatings(old) : null;
+  const rated = ratedGoals(prior, match, undefined, undefined, previous);
   const projection =
     code === 'PL' ? predictSeason(prior, match, rated, fit) : null;
   const active = adjustedGoals(rated, projection);
@@ -80,7 +84,7 @@ export async function POST(request: Request) {
       awayTeam: match.awayTeam.name,
     },
     analysis: {
-      modelVersion: projection ? 'pl-poisson-v2' : 'elo-v1',
+      modelVersion: projection ? 'pl-poisson-v2' : previous ? 'elo-v2-prior' : 'elo-v2',
       priorMatches: prior.length,
       raw: raw
         ? { probabilities: raw.probabilities, over25: raw.overUnder.over25 }
@@ -88,7 +92,8 @@ export async function POST(request: Request) {
       dataSource:
         'Football-Data · ' +
         code +
-        (projection ? ' · Elo + regresi Poisson' : ' · Elo + Poisson'),
+        (projection ? ' · Elo + regresi Poisson' : ' · Elo + Poisson') +
+        (previous ? ' · termasuk musim lalu' : ' · rating musim berjalan'),
       oddsSource: odds ? odds.bookmaker + ' (UK)' : 'Odds tidak tersedia',
       form: { home: sample.home, away: sample.away },
       expectedGoals: poisson.expectedGoals,

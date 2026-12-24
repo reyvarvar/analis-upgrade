@@ -2,7 +2,9 @@ import type { MatchData } from '@/types/match';
 
 export function history(matches: MatchData[], fixture: MatchData) {
   const seen = new Set<number>();
-  const cutoff = Math.min(Date.now(), Date.parse(fixture.utcDate));
+  // Exclude all scores on the fixture's UTC calendar day.
+  const kickoff = new Date(fixture.utcDate);
+  const cutoff = Math.min(Date.now(), kickoff.setUTCHours(0, 0, 0, 0));
   return matches
     .filter((m) => {
       const score = m.score?.fullTime;

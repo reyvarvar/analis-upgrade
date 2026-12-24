@@ -3,10 +3,10 @@ import { requestData } from './provider';
 
 const BASE = 'https://api.football-data.org/v4';
 export const leagues = ['SA', 'PL', 'PD', 'BL1', 'FL1', 'CL', 'PPL'];
-function read<T>(path: string) {
+function read<T>(path: string, ttl = 1800) {
   const key = process.env.FOOTBALL_DATA_KEY;
   return key
-    ? requestData<T>('football', path, 1800, BASE + path, {
+    ? requestData<T>('football', path, ttl, BASE + path, {
         'X-Auth-Token': key,
       })
     : null;
@@ -48,4 +48,15 @@ export async function getMatchById(id: number) {
   return Number.isSafeInteger(id) && id > 0
     ? read<MatchData>('/matches/' + id)
     : null;
+}
+
+export async function getPreviousSeason(code: string, year: number) {
+  if (!leagues.includes(code) || !Number.isInteger(year)) return [];
+  const response = await read<{matches: MatchData[]}>(
+    '/competitions/' + code + '/matches?season=' + (year - 1), 86400,
+  );
+  if (!Array.isArray(response?.matches)) return [];
+  return response.matches.filter(m => m?.homeTeam?.id && m.awayTeam?.id &&
+    (!m.competition?.code || m.competition.code === code) &&
+    m.utcDate >= (year - 1) + '-07-01' && m.utcDate < year + '-07-01');
 }
