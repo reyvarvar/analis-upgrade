@@ -1,352 +1,186 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
+import { RefreshCw, Search } from 'lucide-react';
 import { ApiSetup } from '@/components/layout/ApiSetup';
 import { Journal } from '@/components/match/Journal';
-import { useEffect, useState, useMemo } from 'react';
-import Link from 'next/link';
 import { MatchCard } from '@/components/match/MatchCard';
-import { Search, SlidersHorizontal, Flame, Sparkles, Compass } from 'lucide-react';
 import type { MatchData } from '@/types/match';
 
 const LEAGUES = [
-  { code: 'ALL', name: '7 Hari · Semua Liga' },
-  { code: 'SA', name: 'Serie A' },
+  { code: 'ALL', name: 'Semua, 7 hari' },
   { code: 'PL', name: 'Premier League' },
   { code: 'PD', name: 'La Liga' },
+  { code: 'SA', name: 'Serie A' },
   { code: 'BL1', name: 'Bundesliga' },
   { code: 'FL1', name: 'Ligue 1' },
   { code: 'CL', name: 'Champions League' },
   { code: 'PPL', name: 'Primeira Liga' },
 ];
 
+const dayOf = (m: MatchData) =>
+  new Date(m.utcDate).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+const timeOf = (m: MatchData) =>
+  new Date(m.utcDate).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
 export default function Home() {
   const [matches, setMatches] = useState<MatchData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedLeague, setSelectedLeague] = useState('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedMatchId, setSelectedMatchId] = useState<number | 'ALL'>('ALL');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | 'SCHEDULED' | 'TIMED'>('ALL');
+  const [league, setLeague] = useState('ALL');
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    fetchMatches();
-    setSelectedMatchId('ALL');
-  }, [selectedLeague]);
-
-  async function fetchMatches() {
+    // Batalkan respons liga lama agar tidak menimpa pilihan baru.
+    const control = new AbortController();
     setLoading(true);
     setError(null);
-
-    try {
-      const response = await fetch(`/api/matches?league=${selectedLeague}`);
-      if (!response.ok) {
+    setMatches([]);
+    setSelectedId(null);
+    fetch('/api/matches?league=' + league, { signal: control.signal })
+      .then(async (response) => {
         const body = await response.json().catch(() => null);
-        throw new Error(body?.error || 'Gagal mengambil data pertandingan');
-      }
+        if (!response.ok) throw new Error(body?.error || 'Gagal mengambil jadwal.');
+        setMatches(body?.matches || []);
+        setLoading(false);
+      })
+      .catch((e) => {
+        if (control.signal.aborted) return;
+        setError(e instanceof Error ? e.message : 'Gagal mengambil jadwal.');
+        setLoading(false);
+      });
+    return () => control.abort();
+  }, [league, reload]);
 
-      const data = await response.json();
-      setMatches(data.matches || []);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error tidak diketahui');
-      setMatches([]);
-    } finally {
-      setLoading(false);
-    }
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return matches.filter((m) =>
+      [m.homeTeam.name, m.homeTeam.shortName, m.awayTeam.name, m.awayTeam.shortName, m.competition?.name].some(
+        (name) => !q || name?.toLowerCase().includes(q),
+      ),
+    );
+  }, [matches, query]);
+  const days = useMemo(() => {
+    const groups = new Map<string, MatchData[]>();
+    for (const m of filtered) groups.set(dayOf(m), [...(groups.get(dayOf(m)) ?? []), m]);
+    return [...groups];
+  }, [filtered]);
+  const selected = filtered.find((m) => m.id === selectedId) ?? filtered[0];
+
+  function choose(id: number) {
+    setSelectedId(id);
+    if (window.matchMedia('(max-width: 1023px)').matches)
+      requestAnimationFrame(() => document.getElementById('laga')?.scrollIntoView({ block: 'start' }));
   }
 
-  const filteredMatches = useMemo(() => {
-    return matches.filter((m) => {
-      const query = searchQuery.trim().toLowerCase();
-      const home = m.homeTeam.name.toLowerCase();
-      const away = m.awayTeam.name.toLowerCase();
-      const comp = ((m as any).competition?.name || '').toLowerCase();
-      const matchQuery = !query || home.includes(query) || away.includes(query) || comp.includes(query);
-      const matchStatus = statusFilter === 'ALL' || m.status === statusFilter;
-      return matchQuery && matchStatus;
-    });
-  }, [matches, searchQuery, statusFilter]);
-
-  const visibleMatches = useMemo(() => {
-    if (selectedMatchId === 'ALL') return filteredMatches;
-    return filteredMatches.filter((m) => m.id === selectedMatchId);
-  }, [filteredMatches, selectedMatchId]);
-
-  const spotlightMatches = useMemo(() => filteredMatches.slice(0, 4), [filteredMatches]);
-
-  const todayLabel = new Date().toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  }).toUpperCase();
-
   return (
-    <div className="min-h-screen bg-[#0D0E12] text-zinc-100 font-sans tracking-wide">
-      {/* Top Navbar ala The Props Network */}
-      <header className="bg-[#12141A] border-b border-[#22252F] sticky top-0 z-50">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-8">
-            <Link href="/" className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-full bg-[#E8354A] flex items-center justify-center shadow-md">
-                <span className="text-white font-black text-base tracking-tighter">PA</span>
-              </div>
-              <span className="hidden lg:inline text-lg font-black tracking-widest text-white uppercase font-mono">
-                PARLAY ANALYTICS
-              </span>
-            </Link>
-
-            <nav className="hidden md:flex items-center gap-2.5">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-[#1E212B] border border-[#2D3140] text-base font-bold text-white shadow-sm"
-              >
-                <Compass className="w-5 h-5 text-[#E8354A]" />
-                Match Finder
-              </Link>
-              <Link
-                href="/scanner"
-                className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-base font-semibold text-zinc-400 hover:text-white hover:bg-[#191C24] transition-colors"
-              >
-                <Flame className="w-5 h-5 text-[#E8354A]" />
-                Value Bet Scanner
-              </Link>
-            </nav>
+    <div className="min-h-screen bg-[#0D0E12] text-zinc-100">
+      <header className="border-b border-[#22252F] bg-[#12141A]">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#E8354A] text-sm font-black text-white" aria-hidden>
+              PA
+            </span>
+            <h1 className="truncate text-lg font-bold text-white">Parlay Analytics</h1>
           </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              href="/scanner"
-              className="md:hidden inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E8354A] text-white text-sm font-bold"
-            >
-              <Flame className="w-4 h-4" />
-              Scanner
-            </Link>
-            <div className="hidden sm:flex items-center gap-2.5 text-sm font-bold text-zinc-300 bg-[#181A22] px-4 py-2.5 rounded-xl border border-[#252834]">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              Poisson Live Feed
-            </div>
-            <ApiSetup />
-          </div>
+          <ApiSetup />
         </div>
       </header>
 
-      {/* Sub-header Title + League Switcher + Search */}
-      <div className="bg-[#111319] border-b border-[#22252F]">
-        <div className="max-w-[1440px] mx-auto px-6 lg:px-8 py-6 space-y-5">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex items-baseline gap-4 flex-wrap">
-              <h1 className="text-3xl md:text-4xl font-black tracking-tight text-white uppercase font-mono">
-                MATCH FINDER
-              </h1>
-              <span className="inline-flex items-center gap-2 text-sm font-bold text-zinc-400">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                {todayLabel} &bull; {filteredMatches.length} GAMES
-              </span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              {/* League Segmented Control */}
-              <div className="flex items-center gap-1.5 bg-[#181A22] p-1.5 rounded-2xl border border-[#252834] overflow-x-auto no-scrollbar">
-                {LEAGUES.map((league) => (
-                  <button
-                    key={league.code}
-                    onClick={() => setSelectedLeague(league.code)}
-                    className={`px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all ${
-                      selectedLeague === league.code
-                        ? 'bg-[#E8354A] text-white shadow-md'
-                        : 'text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    {league.name}
-                  </button>
-                ))}
-              </div>
-
-              {/* Search Box */}
-              <div className="relative w-full sm:w-80">
-                <Search className="w-5 h-5 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Cari tim atau liga..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-[#181A22] border border-[#252834] rounded-2xl pl-11 pr-4 py-3 text-base text-white placeholder-zinc-400 focus:outline-none focus:border-zinc-400 transition-colors font-medium"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Filter Pills Bar */}
-          <div className="flex items-center justify-between gap-4 flex-wrap pt-1">
-            <div className="flex items-center gap-1.5 bg-[#181A22] p-1.5 rounded-2xl border border-[#252834]">
-              {(['ALL', 'TIMED', 'SCHEDULED'] as const).map((st) => (
-                <button
-                  key={st}
-                  onClick={() => setStatusFilter(st)}
-                  className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-                    statusFilter === st
-                      ? 'bg-white text-zinc-950 shadow-sm'
-                      : 'text-zinc-400 hover:text-white'
-                  }`}
-                >
-                  {st === 'ALL' ? 'Semua Status' : st}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2 text-sm font-semibold text-zinc-400">
-              <SlidersHorizontal className="w-4 h-4" />
-              <span>Pilih laga di kiri untuk fokus, atau langsung analisis di bawah</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main 2-Column Clean Workspace (Parlay builder block removed) */}
-      <main className="max-w-[1440px] mx-auto px-6 lg:px-8 py-8">
-        <Journal />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* LEFT SIDEBAR: Games List (span 4) */}
-          <aside className="lg:col-span-4 space-y-3.5 lg:sticky lg:top-24">
-            <div className="flex items-center justify-between px-1">
-              <span className="text-base font-black text-white uppercase tracking-wider">Jadwal Pertandingan</span>
-              <span className="text-sm font-bold text-zinc-400 font-mono">
-                {filteredMatches.length} LAGA
-              </span>
-            </div>
-
-            <button
-              onClick={() => setSelectedMatchId('ALL')}
-              className={`w-full py-3 px-4 rounded-2xl text-sm font-extrabold transition-all border ${
-                selectedMatchId === 'ALL'
-                  ? 'bg-white text-zinc-950 border-white shadow-lg'
-                  : 'bg-[#14161C] text-zinc-300 border-[#242731] hover:border-zinc-500'
-              }`}
+      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row">
+          <label className="sm:w-56">
+            <span className="sr-only">Pilih liga</span>
+            <select
+              value={league}
+              onChange={(e) => setLeague(e.target.value)}
+              className="h-12 w-full rounded-xl border border-[#2A2D38] bg-[#181A22] px-3 text-base text-white"
             >
-              Semua Pertandingan ({filteredMatches.length})
+              {LEAGUES.map((l) => (
+                <option key={l.code} value={l.code}>{l.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="relative flex-1">
+            <span className="sr-only">Cari tim atau liga</span>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-400" aria-hidden />
+            <input
+              type="search"
+              placeholder="Cari tim atau liga"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-12 w-full rounded-xl border border-[#2A2D38] bg-[#181A22] pl-11 pr-4 text-base text-white placeholder-zinc-400"
+            />
+          </label>
+        </div>
+
+        {loading ? (
+          <div role="status" className="grid gap-6 lg:grid-cols-[340px_1fr]">
+            <span className="sr-only">Memuat jadwal</span>
+            <div className="h-72 animate-pulse rounded-2xl bg-[#14161C]" />
+            <div className="hidden h-72 animate-pulse rounded-2xl bg-[#14161C] lg:block" />
+          </div>
+        ) : error ? (
+          <div role="alert" className="rounded-2xl border border-rose-900 bg-rose-950/40 p-6">
+            <p className="text-rose-100">{error}</p>
+            <button
+              type="button"
+              onClick={() => setReload((n) => n + 1)}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-zinc-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-700"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden /> Muat ulang
             </button>
-
-            <div className="space-y-3 max-h-[72vh] overflow-y-auto pr-1">
-              {filteredMatches.slice(0, 30).map((m) => {
-                const isSelected = selectedMatchId === m.id;
-                const d = new Date(m.utcDate);
-                const timeStr = d.toLocaleTimeString('id-ID', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                });
-                const dayStr = d.toLocaleDateString('id-ID', {
-                  day: 'numeric',
-                  month: 'short',
-                });
-                return (
-                  <button
-                    key={m.id}
-                    onClick={() => setSelectedMatchId(isSelected ? 'ALL' : m.id)}
-                    className={`w-full text-left rounded-2xl p-4 border transition-all ${
-                      isSelected
-                        ? 'bg-[#1C1F2A] border-[#E8354A] shadow-md shadow-rose-950/20'
-                        : 'bg-[#14161C] border-[#242731] hover:border-[#3A3E4E]'
-                    }`}
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-base font-bold text-white truncate">
-                          {m.homeTeam.shortName || m.homeTeam.name}
+          </div>
+        ) : !selected ? (
+          <p className="rounded-2xl bg-[#14161C] p-8 text-center text-zinc-300">
+            {query ? 'Tidak ada laga yang cocok dengan pencarian ini.' : 'Belum ada jadwal untuk liga ini.'}
+          </p>
+        ) : (
+          <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
+            <nav
+              aria-label="Jadwal pertandingan"
+              className="max-h-[45vh] overflow-y-auto rounded-2xl border border-[#2A2D38] bg-[#14161C] lg:sticky lg:top-5 lg:max-h-[calc(100vh-40px)]"
+            >
+              {days.map(([day, list]) => (
+                <div key={day}>
+                  <h2 className="sticky top-0 bg-[#1C1F27] px-4 py-2 text-xs font-semibold text-zinc-300">{day}</h2>
+                  {list.map((m) => {
+                    const active = m.id === selected.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        aria-current={active ? 'true' : undefined}
+                        onClick={() => choose(m.id)}
+                        className={
+                          'grid w-full grid-cols-[52px_1fr] items-center gap-2 border-b border-[#22252F] px-4 py-3 text-left transition-colors ' +
+                          (active ? 'bg-[#E8354A]/15' : 'hover:bg-[#1A1D25]')
+                        }
+                      >
+                        <span className="text-sm tabular-nums text-zinc-400">{timeOf(m)}</span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold text-white">{m.homeTeam.shortName || m.homeTeam.name}</span>
+                          <span className="block truncate text-sm font-semibold text-white">{m.awayTeam.shortName || m.awayTeam.name}</span>
+                          {league === 'ALL' && (
+                            <span className="mt-0.5 block truncate text-xs text-zinc-400">{m.competition?.name || m.competition?.code}</span>
+                          )}
                         </span>
-                        <span className="text-xs font-mono text-zinc-500 font-bold">HOME</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-base font-bold text-zinc-300 truncate">
-                          {m.awayTeam.shortName || m.awayTeam.name}
-                        </span>
-                        <span className="text-xs font-mono text-zinc-500 font-bold">AWAY</span>
-                      </div>
-                    </div>
-                    <div className="mt-3 pt-2.5 border-t border-[#22252F] flex items-center justify-between text-sm text-zinc-400 font-medium">
-                      <span>
-                        {dayStr}, {timeStr}
-                      </span>
-                      <span className="text-zinc-200 font-bold uppercase tracking-wide">
-                        {(m as any).competition?.code || selectedLeague}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </aside>
-
-          {/* CENTER/RIGHT: Main Match Cards Feed (span 8) */}
-          <section className="lg:col-span-8 space-y-6">
-            {/* Spotlight Banner */}
-            {!loading && !error && spotlightMatches.length > 0 && selectedMatchId === 'ALL' && (
-              <div className="bg-[#14161C] border border-[#242731] rounded-3xl p-6 shadow-lg">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2.5">
-                    <Sparkles className="w-5 h-5 text-[#E8354A]" />
-                    <h2 className="text-base font-black uppercase tracking-wider text-white">
-                      Featured Matches
-                    </h2>
-                  </div>
-                  <Link
-                    href="/scanner"
-                    className="text-sm font-bold text-[#F05265] hover:underline"
-                  >
-                    Scan Edge &gt; 5% &rarr;
-                  </Link>
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {spotlightMatches.map((m) => (
-                    <button
-                      key={m.id}
-                      onClick={() => setSelectedMatchId(m.id)}
-                      className="text-left bg-[#191C24] hover:bg-[#20242F] border border-[#262934] rounded-2xl p-4 transition-all flex items-center justify-between gap-3 group"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-base font-bold text-white truncate group-hover:text-rose-400 transition-colors">
-                          {m.homeTeam.shortName || m.homeTeam.name} vs{' '}
-                          {m.awayTeam.shortName || m.awayTeam.name}
-                        </p>
-                        <p className="text-sm text-zinc-400 font-medium mt-1">
-                          {(m as any).competition?.name || selectedLeague}
-                        </p>
-                      </div>
-                      <span className="text-sm font-extrabold text-[#F05265] bg-[#E8354A]/10 border border-[#E8354A]/30 px-3.5 py-2 rounded-xl flex-shrink-0">
-                        Analisis
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+              ))}
+            </nav>
+            <section id="laga" aria-label="Laga terpilih" className="min-w-0 scroll-mt-4">
+              <MatchCard key={selected.id} match={selected} leagueCode={selected.competition?.code || league} />
+            </section>
+          </div>
+        )}
 
-            {/* Match Cards List */}
-            {loading ? (
-              <div className="bg-[#14161C] rounded-3xl p-16 border border-[#242731] text-center shadow-lg">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#E8354A] mx-auto" />
-                <p className="text-zinc-300 text-base font-semibold mt-5">Memuat jadwal pertandingan...</p>
-              </div>
-            ) : error ? (
-              <div className="bg-rose-950/30 border border-rose-800/60 rounded-3xl p-8 text-center shadow-lg">
-                <p className="text-rose-300 text-sm font-semibold">{error}</p>
-              </div>
-            ) : visibleMatches.length === 0 ? (
-              <div className="bg-[#14161C] rounded-3xl p-16 border border-[#242731] text-center shadow-lg">
-                <p className="text-zinc-300 text-base font-semibold">
-                  Tidak ada jadwal pertandingan ditemukan untuk filter ini.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {visibleMatches.map((match) => (
-                  <MatchCard
-                    key={match.id}
-                    match={match}
-                    leagueCode={(match as any).competition?.code || selectedLeague}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
+        <div className="mt-8">
+          <Journal />
         </div>
       </main>
     </div>
