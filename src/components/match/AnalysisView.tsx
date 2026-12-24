@@ -233,7 +233,7 @@ export function AnalysisView({
               {a.bestValue[0].marketDisplay}: model {pct(a.bestValue[0].probability)}, odds {price(a.bestValue[0].odds)}.
             </p>
             <p className="mt-2 text-xs text-zinc-400">
-              Di Premier League 2022/23 sampai 21 Desember 2026, aturan ini benar 74 dari 139 kali dan rugi 3,30 unit.
+              Simulasi Premier League 2022/23 hingga 21 Desember 2026 dengan rating musim lalu menghasilkan 87 dari 172 pilihan benar dan rugi 13,28 unit.
             </p>
           </Details>
         )}

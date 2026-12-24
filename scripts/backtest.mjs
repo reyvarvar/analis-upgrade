@@ -1,3 +1,4 @@
+import fallback from '../src/lib/math/plFallback.json' with { type: 'json' };
 import {
   predictSeason,
   seasonYear,
@@ -86,7 +87,7 @@ for (const file of files) {
     const variants = { baseline: base, combined: ratedGoals(prior, fixture, undefined, undefined, previous, signal) };
     const projection =
       process.env.LEAGUE === 'PL'
-        ? predictSeason(prior, fixture, variants.combined, fit)
+        ? predictSeason(prior, fixture, variants.combined, previous ? fit : fallback)
         : null;
     if (
       process.env.LEAGUE === 'PL' &&
