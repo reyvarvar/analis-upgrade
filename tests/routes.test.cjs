@@ -99,3 +99,9 @@ test('Rate limits do not fabricate results', async () => {
   assert.equal((await analyze('CL')).status, 503);
   assert.equal((await analyze('PL')).status, 200);
 });
+test('Results endpoint only exposes finished regular scores',async()=>{
+ const {results}=await get('results?league=PL');
+ assert.ok(results.length>0);
+ assert.ok(results.every(r=>r.id<50 && r.h===2 && r.a===1));
+ assert.equal((await fetch(base+'/api/results?league=ALL')).status,400);
+});

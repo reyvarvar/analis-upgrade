@@ -1,5 +1,6 @@
 'use client';
 
+import { Journal } from '@/components/match/Journal';
 import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { MatchCard } from '@/components/match/MatchCard';
@@ -197,6 +198,7 @@ export default function Home() {
 
       {/* Main 2-Column Clean Workspace (Parlay builder block removed) */}
       <main className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+        <Journal />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           {/* LEFT SIDEBAR: Games List (span 4) */}
           <aside className="lg:col-span-4 space-y-3 lg:sticky lg:top-24">

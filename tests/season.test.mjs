@@ -40,3 +40,34 @@ test('No prior for either side means no adjustment', () => {
   };
   assert.equal(predictSeason([], newcomer, rating, fit), null);
 });
+import { record, settle, report } from '../src/lib/journal.ts';
+test('Record first pre-match forecast only and evaluate the matching league', () => {
+  const m = {
+    matchId: 4,
+    leagueCode: 'PL',
+    kickoff: '2026-01-01',
+    homeTeam: 'A',
+    awayTeam: 'B',
+  };
+  const data = {
+    match: m,
+    analysis: {
+      modelVersion: 'test',
+      poisson: {
+        probabilities: { homeWin: 60, draw: 20, awayWin: 20 },
+        overUnder: { over25: 52 },
+      },
+    },
+  };
+  const t = Date.parse(m.kickoff);
+  assert.equal(record([], data, t).length, 0);
+  const rows = record([], data, t - 100);
+  assert.equal(record(rows, data, t - 10), rows);
+  const r = { id: 4, kickoff: m.kickoff, h: 2, a: 1 };
+  assert.equal(report(settle(rows, 'SA', [r])).n, 0);
+  assert.equal(report(settle(rows, 'PL', [{ ...r, a: null }])).n, 0);
+  const stats = report(settle(rows, 'PL', [r]));
+  assert.equal(stats.hits, 1);
+  assert.equal(stats.overHits, 1);
+  assert.ok(Math.abs(stats.brier - 0.24) < 1e-8);
+});

@@ -1,5 +1,6 @@
 'use client';
 
+import { remember } from '@/lib/journal';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Zap,
@@ -285,6 +286,7 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal memuat analisis');
       setAnalysis(data.analysis);
+      remember(data);
     } catch (error) {
       console.error('Analyze error:', error);
       alert(error instanceof Error ? error.message : 'Gagal memuat analisis');
