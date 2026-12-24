@@ -5,7 +5,7 @@ import {
   readEntries,
   saveEntries,
   settle,
-  report,
+  report, paired, validateEntries,
 } from '@/lib/journal';
 
 export function Journal() {
@@ -37,6 +37,27 @@ export function Journal() {
   }, []);
   const rows = items.filter((e) => !filter || e.version === filter);
   const stats = report(rows);
+  const pair = paired(rows);
+  async function restore(file:File) {
+    try {
+      if (file.size > 2000000) throw Error();
+      const incoming = validateEntries(JSON.parse(await file.text()));
+      const local = readEntries();
+      const extra = incoming.filter(e=>!local.some(x=>x.league===e.league && x.id===e.id));
+      if (local.length + extra.length > 500) {
+        setMessage('Impor dibatalkan karena total melebihi 500 laga.');
+        return;
+      }
+      saveEntries([...local,...extra].sort((a,b)=>b.created-a.created));
+      setMessage(extra.length + ' laga ditambahkan. Catatan lokal dipertahankan.');
+    } catch { setMessage('Impor gagal. Periksa format, ukuran file, atau penyimpanan browser.'); }
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'}));
+    const a = document.createElement('a');
+    a.href=url; a.download='jurnal.json'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+  }
   const leagues = Array.from(
     new Set(
       rows
@@ -69,7 +90,7 @@ export function Journal() {
       setBusy(false);
     }
   }
-  if (!items.length && !message) return null;
+
   return (
     <details className="mb-5 rounded-2xl bg-[#14161C] border border-[#282933] p-4 text-sm">
       <summary className="cursor-pointer font-bold">
@@ -82,7 +103,7 @@ export function Journal() {
       <div className="flex flex-wrap gap-3">
         <select
           aria-label="Versi model"
-          className="bg-zinc-800 rounded p-2"
+          className="max-w-full bg-zinc-800 rounded p-2"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         >
@@ -92,12 +113,18 @@ export function Journal() {
           ))}
         </select>
         <button
-          className="bg-sky-800 rounded p-2 disabled:opacity-50"
+          className="bg-rose-700 rounded p-2 disabled:opacity-50"
           disabled={busy || !leagues.length}
           onClick={update}
         >
           {busy ? 'Memeriksa…' : 'Periksa hasil (' + leagues.length + ' liga)'}
         </button>
+        <button className="rounded bg-zinc-800 p-2" onClick={download} disabled={!items.length}>Ekspor JSON</button>
+        <label className="max-w-full">Impor JSON
+          <input type="file" accept=".json" className="block max-w-full" onChange={e=>{
+            const file=e.target.files?.[0]; e.target.value=''; if(file) void restore(file);
+          }}/>
+        </label>
       </div>
       <p role="status" className="my-2 text-zinc-300">
         {message}
@@ -113,11 +140,17 @@ export function Journal() {
       ) : (
         <p>Belum ada skor akhir.</p>
       )}
+      {pair.model.n < 100 && <p className="my-3 text-amber-300">Baru {pair.model.n} laga selesai dengan odds lengkap 1X2. Sampel di bawah 100 laga masih kecil.</p>}
+      {pair.model.n > 0 && <table className="w-full text-left tabular-nums">
+        <caption>{pair.model.n} laga yang sama · makin kecil makin baik</caption>
+        <thead><tr><th>Sumber</th><th>Log loss</th><th>Brier</th></tr></thead>
+        <tbody>{[pair.model,pair.market].map((r,i)=><tr key={i}><td>{i?'Pasar':'Model'}</td><td>{r.logLoss?.toFixed(4)}</td><td>{r.brier?.toFixed(4)}</td></tr>)}</tbody>
+      </table>}
       <div className="mt-3 max-h-60 overflow-auto">
         {rows.map((e) => (
           <div
             key={e.league + e.id}
-            className="border-t border-zinc-800 py-2 flex flex-wrap justify-between gap-2"
+            className="break-all border-t border-zinc-800 py-2 flex flex-wrap justify-between gap-2"
           >
             <span>
               {new Date(e.kickoff).toLocaleDateString('id-ID')} · {e.teams}

@@ -71,3 +71,15 @@ test('Record first pre-match forecast only and evaluate the matching league', ()
   assert.equal(stats.overHits, 1);
   assert.ok(Math.abs(stats.brier - 0.24) < 1e-8);
 });
+
+import {paired, validateEntries} from '../src/lib/journal.ts';
+test('Journal validates legacy rows and compares only paired games', () => {
+  const row = {id:1,league:'PL',teams:'A – B',created:1,kickoff:'2025-01-01',version:'v1',probabilities:[50,25,25],over:45,result:{id:1,kickoff:'2025-01-01',h:1,a:0}};
+  assert.equal(paired(validateEntries([row])).model.n,0);
+  const pair = paired(validateEntries([{...row,market:[60,20,20]}]));
+  assert.equal(pair.model.n,1);
+  assert.ok(pair.market.logLoss < pair.model.logLoss);
+  assert.throws(()=>validateEntries([row,row]));
+  assert.throws(()=>validateEntries([{...row,market:[20,20,20]}]));
+  assert.throws(()=>validateEntries([{...row,prices:['bad']}]));
+});
