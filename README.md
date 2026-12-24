@@ -9,9 +9,9 @@ Analisis pra-pertandingan untuk tujuh kompetisi. Jalankan di Node.js 22.18 atau 
 3. Jalankan `npm run dev` lalu buka http://localhost:3000.
 4. Untuk pengujian, jalankan `npm run build` lalu `npm test`. Server uji memakai data simulasi dan key dummy.
 
-Untuk pengaturan lewat browser, jalankan `npm run dev` lalu buka **Atur API** di localhost. Masukkan key atau impor file konfigurasi yang dibagikan tim secara pribadi. Impor hanya mengambil `FOOTBALL_DATA_KEY`, `ODDS_API_KEY` dan `API_FOOTBALL_KEY` (cadangan). Key AI pribadi opsional. Menu membuat file baru dengan batas AI nol tanpa mengirim key ke server. Simpan sebagai `.env.local` di sebelah `package.json` lalu restart server. Jika sudah punya file konfigurasi, gabungkan manual. Jangan unggah file berisi key.
+Untuk pengaturan lewat browser, jalankan `npm run dev` lalu buka **Atur API** di localhost. Masukkan key atau impor file konfigurasi yang dibagikan tim secara pribadi. Impor hanya mengambil `FOOTBALL_DATA_KEY`, `ODDS_API_KEY` dan `API_FOOTBALL_KEY` (cadangan). Key AI pribadi opsional. Menu membuat file baru dengan batas DeepSeek pilihanmu tanpa mengirim key ke server. Simpan sebagai `.env.local` di sebelah `package.json` lalu restart server. Jika sudah punya file konfigurasi, gabungkan manual. Jangan unggah file berisi key.
 
-Next.js membutuhkan runtime server untuk route API. Dashboard tidak memanggil AI berbayar. Jangan menaruh key di variabel NEXT_PUBLIC atau berkas frontend.
+Next.js membutuhkan runtime server untuk route API. Analisis gratis tidak memanggil AI berbayar. Tombol **Analisis DeepSeek** memakai saldo API. Jangan menaruh key di variabel NEXT_PUBLIC atau berkas frontend.
 
 ## Prediksi awal dan jurnal
 
@@ -19,7 +19,7 @@ Klik **Analisis Pertandingan** untuk menghitung satu laga. Regresi berjalan loka
 
 **Jurnal prediksi** menyimpan prediksi pertama untuk tiap laga sebelum kickoff, termasuk waktu pencatatan dan versi model, hingga 500 laga di localStorage browser. Gunakan **Periksa hasil** untuk mencocokkan hasil reguler yang sudah final pada musim berjalan. Satu permintaan per liga jika cache kosong. Jurnal tidak lintas perangkat dan hilang bila penyimpanan situs dihapus. Bandingkan keyakinan rata-rata dengan proporsi hasil benar dan Brier 1X2. Jurnal tidak melatih ulang model.
 
-DeepSeek hanya mengulas input satu pertandingan dari perintah lokal. Estimasi biaya Flash memakai jumlah token yang dilaporkan dan tarif 24 Desember 2026. Nilai nol untuk cache lokal berarti tidak ada panggilan DeepSeek baru. Cek tagihan aktual di penyedia.
+DeepSeek mengulas satu pertandingan lewat tombol di aplikasi atau perintah terminal. Estimasi biaya Flash memakai jumlah token yang dilaporkan dan tarif 24 Desember 2026. Nilai nol untuk cache lokal berarti tidak ada panggilan DeepSeek baru. Cek tagihan aktual di penyedia.
 
 ## Pemakaian API per proses server
 
@@ -45,9 +45,13 @@ Gunakan Node 22.18+ dan jalankan `npm run backtest -- musim1.json musim2.json`. 
 
 Hanya 1X2 dan total 2,5 dari bookmaker yang cocok, maksimal 90 menit sejak pembaruan. Kedua model harus mencapai 55%, selisih model maksimal 10 poin persentase dan peluang terendah minimal 3 poin di atas 100/odds. Urutkan dengan EV (%) = peluang terendah (%) × odds − 100. Maksimal satu kandidat, jika tidak ada tampilkan Lewati. Dua model memakai data yang sama, sehingga kesepakatan bukan bukti independen. Ambang eksperimental ini tidak menjamin keuntungan.
 
-## Ulasan lokal DeepSeek
+## Tombol Analisis DeepSeek
 
-Jalankan server di port 3000. Di terminal kedua, gunakan `npm run review -- PL 123 preview` dengan ID pertandingan asli dari /api/matches?league=PL. Preview tetap memanggil analisis olahraga biasa. Untuk AI, isi DEEPSEEK_API_KEY dan atur DEEPSEEK_REQUEST_LIMIT=5 di .env.local lalu jalankan `npm run review -- PL 123 deepseek`. Hasil muncul di terminal. Tidak ada endpoint AI publik. Jangan masukkan key ke Git.
+Isi `DEEPSEEK_API_KEY` dan `DEEPSEEK_REQUEST_LIMIT=150` di `.env.local`, lalu restart server dan buka lewat http://localhost:3000. Endpoint `/api/premium` hanya melayani localhost dan halaman yang sama. Jangan mengisi key DeepSeek di server publik karena pembatas ini bukan pengganti login. Pengunjung di luar localhost tidak melihat opsi DeepSeek. Batas tombol dihitung per bulan, termasuk percobaan gagal, dan terpisah dari perintah terminal. Hasil laga dengan input identik disimpan satu jam. Output maksimum 1000 token. AI menjelaskan angka dan tidak mengubahnya.
+
+## Ulasan DeepSeek lewat terminal
+
+Jalankan server di port 3000. Di terminal kedua, gunakan `npm run review -- PL 123 preview` dengan ID pertandingan asli dari /api/matches?league=PL. Preview tetap memanggil analisis olahraga biasa. Untuk AI, isi DEEPSEEK_API_KEY dan atur DEEPSEEK_REQUEST_LIMIT=5 di .env.local lalu jalankan `npm run review -- PL 123 deepseek`. Hasil muncul di terminal. Jangan masukkan key ke Git.
 
 Batas kumulatif lokal 0–500 percobaan dalam folder .local-analysis/usage/deepseek, termasuk percobaan gagal. Simpan folder tersebut. Input JSON maksimum 4800 byte dan output maksimum 350 token, tanpa thinking. Cadangan konservatif $0,006 per percobaan pada tarif Flash Desember 2026. Ini pembatas jumlah panggilan, bukan jaminan tagihan. Folder lain, reset, perubahan harga dan pemakaian orang lain tidak tercakup. Cache satu jam untuk input identik. Ringkasan AI tidak memengaruhi angka atau keputusan.
 
