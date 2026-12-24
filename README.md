@@ -26,3 +26,7 @@ POST /api/analyze dan /api/odds menerima `{"leagueCode":"PL","matchId":123}` den
 Model memakai hingga 10 hasil reguler terbaru per tim di kompetisi musim berjalan. Lima hasil terakhir merupakan bagian dari sepuluh tersebut. Hanya pertandingan selesai dengan skor valid yang dipakai. Jika salah satu tim kurang dari lima laga, tidak ada prediksi. H2H hanya menampilkan pertemuan pada kompetisi dan musim yang sama.
 
 Laju cetak dan kebobolan disesuaikan dengan lima laga berbobot rata-rata kompetisi untuk meredam sampel kecil. Proyeksi gol memakai rata-rata kandang atau tandang liga dikali kekuatan serang dan kelemahan bertahan lawan. Proyeksi dibatasi 0,1 sampai 5 per tim. Model Poisson independen ini belum dikalibrasi pada data historis. Selisih peluang terhadap kebalikan odds dalam poin persentase belum memperhitungkan margin pasar. Ambang tampilan 2 poin persentase merupakan heuristik.
+
+## Backtest tanpa API
+
+Gunakan Node 22.18+ dan jalankan `npm run backtest -- musim1.json musim2.json`. Satu file per liga per musim, termasuk laga awal untuk riwayat. Format berupa array baris `[["2026-08-21","Tim A","Tim B",3,0]]` atau JSON musim dari [OpenFootball](https://github.com/openfootball/football.json). Pakai nama tim konsisten. Set TRACE_DATE ke tanggal YYYY-MM-DD untuk detail. Data dengan tanggal yang sama tidak saling digunakan. Skor lebih rendah lebih baik untuk log loss, Brier 1X2 dan Brier Over 2,5. Tanpa harga pasar historis, pengujian ini tidak mengukur keuntungan.
