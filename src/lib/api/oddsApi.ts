@@ -103,7 +103,12 @@ export function parseOddsData(odds: OddsResponse) {
     },
   };
 
-  const h2hMarket = bookmaker.markets.find((m) => m.key === 'h2h');
+  function fresh(market: { last_update: string }) {
+    const age =
+      Date.now() - Date.parse(market.last_update || bookmaker.last_update);
+    return age >= -60000 && age <= 90 * 60000;
+  }
+  const h2hMarket = bookmaker.markets.find((m) => m.key === 'h2h' && fresh(m));
   if (h2hMarket) {
     const home = h2hMarket.outcomes.find((o) => o.name === odds.home_team);
     const away = h2hMarket.outcomes.find((o) => o.name === odds.away_team);
@@ -123,7 +128,9 @@ export function parseOddsData(odds: OddsResponse) {
     }
   }
 
-  const totalsMarket = bookmaker.markets.find((m) => m.key === 'totals');
+  const totalsMarket = bookmaker.markets.find(
+    (m) => m.key === 'totals' && fresh(m),
+  );
   if (totalsMarket) {
     const over = totalsMarket.outcomes.find(
       (o) => o.name === 'Over' && o.point === 2.5,

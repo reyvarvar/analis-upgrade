@@ -40,8 +40,16 @@ global.fetch = async (input) => {
       home_team: 'Alpha',
       away_team: 'Beta',
       commence_time: fixture.utcDate,
-      bookmakers: [{ key: 'test', title: 'Mock ' + calls[path], markets }],
+      bookmakers: [
+        {
+          key: 'test',
+          last_update: date(0),
+          title: 'Mock ' + calls[path],
+          markets,
+        },
+      ],
     };
+    if (path.includes('germany')) event.bookmakers[0].last_update = date(-1);
     if (path.includes('france')) return new Response(null, { status: 429 });
     if (path.includes('italy')) event.commence_time = date(5);
     if (path.includes('spain')) outcomes.forEach((row) => (row.point = 2.5));

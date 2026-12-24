@@ -87,6 +87,11 @@ test('Wrong kickoff has no odds, valid 2.5 survives on legacy endpoint', async (
     2.5,
   );
 });
+test('Stale prices cannot produce a candidate', async () => {
+  const { analysis } = await (await analyze('BL1')).json();
+  assert.equal(analysis.decision, 'no_market');
+  assert.equal(analysis.odds, null);
+});
 test('Rate limits do not fabricate results', async () => {
   const { analysis } = await (await analyze('FL1')).json();
   assert.equal(analysis.odds, null);

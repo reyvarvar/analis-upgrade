@@ -238,25 +238,6 @@ function TeamCrest({
   );
 }
 
-const REC_STYLE: Record<string, { label: string; cls: string }> = {
-  STRONG_BUY: {
-    label: 'STRONG PICK',
-    cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-  },
-  BUY: {
-    label: 'VALUE PICK',
-    cls: 'bg-white/15 text-white border-white/25',
-  },
-  NEUTRAL: {
-    label: 'FAIR PICK',
-    cls: 'bg-amber-500/20 text-amber-200 border-amber-500/40',
-  },
-  SELL: {
-    label: 'HIGH RISK',
-    cls: 'bg-zinc-900/60 text-zinc-200 border-white/20',
-  },
-};
-
 function showPrice(price?: number) {
   return price ? '@'+price.toFixed(2) : '—';
 }
@@ -353,11 +334,10 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
   const bestPickProbability = bestPick?.probability;
   const bestPickEdge = bestPick?.edge;
   const bestPickOdds = bestPick?.odds;
-  const recMeta = bestPick ? REC_STYLE[bestPick.recommendation] || REC_STYLE.NEUTRAL : null;
   const max1x2 = Math.max(homeWinPct, drawPct, awayWinPct);
 
   const bestPickReason = bestPick
-    ? `Estimasi Poisson ${bestPickProbability.toFixed(2)}% dibanding probabilitas tersirat ${(100/bestPickOdds).toFixed(2)}%. Selisih ini belum dikalibrasi dengan hasil historis.`
+    ? `Model aktif ${bestPickProbability.toFixed(2)}% · Form ${bestPick.baselineProbability.toFixed(2)}% · Impas ${(100/bestPickOdds).toFixed(2)}%. EV model terendah ${bestPick.evPercent.toFixed(2)}%. Harga dapat berubah dan EV belum diuji dengan odds historis.`
     : '';
 
   const primaryTheme = awayWinPct > homeWinPct && awayWinPct > drawPct ? awayTheme : homeTheme;
@@ -547,11 +527,19 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                   <p className="text-xs text-zinc-400">W menang · D seri · L kalah. Model memakai seluruh hasil valid musim ini. Form 5 dan 10 laga untuk perbandingan. Tanda — berarti odds tidak tersedia.</p>
                 </section>
 
-                {bestPick && recMeta && (
+                {!bestPick && (
+                  <section className="rounded-xl border border-zinc-700 p-4 text-sm">
+                    <strong>Lewati</strong>
+                    <p className="mt-1 text-zinc-300">{analysis.decision === 'no_market'
+                      ? 'Belum ada odds yang cocok dan cukup baru.'
+                      : 'Tidak ada pasar yang lolos. Kedua model harus mencapai 55%, unggul minimal 3 poin persentase dari impas, dan berbeda maksimal 10 poin.'}</p>
+                  </section>
+                )}
+                {bestPick && (
                   <div>
                     <p className="text-xs font-bold tracking-widest text-zinc-400 uppercase mb-2.5 flex items-center gap-1.5">
                       <Target className="w-4 h-4" style={{ color: primaryTheme.textOnDark }} />
-                      Our Target
+                      Kandidat utama
                     </p>
                     <button
                       type="button"
@@ -583,11 +571,11 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
                                 backgroundColor: 'rgba(0,0,0,0.16)',
                               }}
                             >
-                              {recMeta.label}
+                              Simulasi
                             </span>
                           </div>
                           <p className="text-sm sm:text-base tabular-nums" style={{ color: primaryTheme.subtleText }}>
-                            Prob {bestPickProbability.toFixed(1)}% &bull; Edge{' '}
+                            Prob {bestPickProbability.toFixed(1)}% &bull; Selisih minimum{' '}
                             {bestPickEdge >= 0 ? '+' : ''}
                             {bestPickEdge.toFixed(1)} pp &bull; Odds @
                             {bestPickOdds.toFixed(2)}

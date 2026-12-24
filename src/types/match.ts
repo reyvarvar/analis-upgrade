@@ -123,8 +123,9 @@ export interface TargetPick {
   marketDisplay: string;
   odds: number;
   probability: number;
-  edge: number; // Positive = value bet
-  recommendation: 'STRONG_BUY' | 'BUY' | 'NEUTRAL' | 'SELL';
+  edge: number; // lower model probability minus break-even, percentage points
+  baselineProbability: number;
+  evPercent: number;
 }
 
 /**

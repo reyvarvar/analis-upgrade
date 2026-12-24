@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --test tests/routes.test.cjs",
+    "test": "node --test tests/markets.test.mjs tests/routes.test.cjs",
     "backtest": "node scripts/backtest.mjs"
   },
   "dependencies": {

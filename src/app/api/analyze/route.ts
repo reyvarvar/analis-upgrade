@@ -55,11 +55,12 @@ export async function POST(request: Request) {
     /* Optional market data must not prevent a statistical analysis. */
   }
   const markets = odds?.markets;
-  const bestValue = findBestTarget(poisson, {
+  const baseline = runPoissonModel(sample.homeGoals, sample.awayGoals);
+  const bestValue = findBestTarget(poisson, baseline, {
     ...markets?.h2h,
     over25: markets?.totals?.over,
     under25: markets?.totals?.under,
-  }).filter((p) => p.edge >= 2);
+  });
   return Response.json({
     match: {
       matchId: id,
@@ -75,6 +76,11 @@ export async function POST(request: Request) {
       poisson,
       odds,
       bestValue,
+      decision: bestValue.length ? 'candidate' : odds ? 'skip' : 'no_market',
+      baseline: {
+        probabilities: baseline.probabilities,
+        over25: baseline.overUnder.over25,
+      },
     },
   });
 }
