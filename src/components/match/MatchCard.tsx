@@ -9,19 +9,33 @@ import { H2HTab } from './H2HTab';
 import { PremiumPanel, type PremiumResult, type PremiumStatus } from './PremiumPanel';
 import { TeamCrest } from './team';
 
+export interface SavedAnalysis {
+  analysis: Analysis;
+  premium: PremiumResult | null;
+}
 interface MatchCardProps {
+  saved?: SavedAnalysis;
+  onSave?: (value:SavedAnalysis)=>void;
   match: MatchData;
   leagueCode?: string;
 }
 
-export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [premium, setPremium] = useState<PremiumResult | null>(null);
+export function MatchCard({ match, saved, onSave, leagueCode = 'SA' }: MatchCardProps) {
+  const [analysis, setAnalysis] = useState<Analysis | null>(saved?.analysis ?? null);
+  const [premium, setPremium] = useState<PremiumResult | null>(saved?.premium ?? null);
   const [status, setStatus] = useState<PremiumStatus | null>(null);
   const [busy, setBusy] = useState<'free' | 'premium' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [premiumError, setPremiumError] = useState<string | null>(null);
   const [tab, setTab] = useState<'analysis' | 'h2h'>('analysis');
+  const result = useRef<HTMLDivElement>(null);
+  const pendingFocus = useRef(false);
+  useEffect(()=>{
+    if (analysis && pendingFocus.current) {
+      result.current?.focus();
+      pendingFocus.current = false;
+    }
+  },[analysis,premium]);
   const alive = useRef(true);
 
   const code = match.competition?.code || leagueCode;
@@ -63,6 +77,8 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
     try {
       const data = await request('/api/analyze');
       remember(data);
+      onSave?.({analysis:data.analysis,premium:null});
+      pendingFocus.current=true;
       if (!alive.current) return false;
       setAnalysis(data.analysis);
       return true;
@@ -79,7 +95,10 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
     setBusy('premium');
     try {
       const data = await request('/api/premium');
+      onSave?.({analysis:data.analysis,premium:data.premium});
       if (!alive.current) return;
+      pendingFocus.current=true;
+      setTab('analysis');
       setAnalysis(data.analysis);
       setPremium(data.premium);
     } catch (e) {
@@ -110,13 +129,13 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
         <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <div className="flex min-w-0 flex-col items-center gap-2 text-center">
             <TeamCrest src={match.homeTeam.crest} name={match.homeTeam.name} />
-            <span className="max-w-full break-words text-base font-bold text-white sm:text-lg">{home}</span>
+            <span className="max-w-full [overflow-wrap:anywhere] text-base font-bold text-white sm:text-lg">{home}</span>
             <span className="text-xs text-zinc-400">Kandang</span>
           </div>
           <span className="text-sm font-semibold text-zinc-400">vs</span>
           <div className="flex min-w-0 flex-col items-center gap-2 text-center">
             <TeamCrest src={match.awayTeam.crest} name={match.awayTeam.name} />
-            <span className="max-w-full break-words text-base font-bold text-white sm:text-lg">{away}</span>
+            <span className="max-w-full [overflow-wrap:anywhere] text-base font-bold text-white sm:text-lg">{away}</span>
             <span className="text-xs text-zinc-400">Tandang</span>
           </div>
         </div>
@@ -154,14 +173,14 @@ export function MatchCard({ match, leagueCode = 'SA' }: MatchCardProps) {
           </div>
           <p className="mt-3 text-xs text-zinc-400">
             {!showPremium
-              ? 'Memakai model statistik dari hasil musim ini.'
+              ? 'Memakai statistik tanpa panggilan AI.'
               : !status.enabled
               ? 'DeepSeek belum aktif. ' + status.reason
               : 'Gratis memakai model statistik. DeepSeek menambahkan penjelasan dan memakai saldo API kamu.'}
           </p>
         </div>
       ) : (
-        <div className="mt-6">
+        <div ref={result} tabIndex={-1} aria-label="Hasil analisis" className="mt-6 [overflow-wrap:anywhere]">
           <div className="mb-5 flex items-center justify-between border-b border-[#2A2D38]">
             <div className="flex gap-5">
               {([['analysis', 'Analisis'], ['h2h', 'Pertemuan musim ini']] as const).map(([key, label]) => (

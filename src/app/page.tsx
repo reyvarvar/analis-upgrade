@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Search } from 'lucide-react';
 import { ApiSetup } from '@/components/layout/ApiSetup';
 import { Journal } from '@/components/match/Journal';
-import { MatchCard } from '@/components/match/MatchCard';
+import { MatchCard, type SavedAnalysis } from '@/components/match/MatchCard';
 import type { MatchData } from '@/types/match';
 
 const LEAGUES = [
@@ -30,6 +30,8 @@ export default function Home() {
   const [league, setLeague] = useState('ALL');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [saved,setSaved] = useState<Record<number,SavedAnalysis>>({});
+  const [expanded,setExpanded] = useState(false);
   const [reload, setReload] = useState(0);
 
   function reset() {
@@ -74,8 +76,9 @@ export default function Home() {
 
   function choose(id: number) {
     setSelectedId(id);
+    setExpanded(false);
     if (window.matchMedia('(max-width: 1023px)').matches)
-      requestAnimationFrame(() => document.getElementById('laga')?.scrollIntoView({ block: 'start' }));
+      requestAnimationFrame(() => document.getElementById('laga')?.focus());
   }
 
   return (
@@ -142,9 +145,15 @@ export default function Home() {
           </p>
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-[340px_1fr]">
-            <nav
+            <button type="button" aria-expanded={expanded} aria-controls="jadwal"
+              className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-[#1C1F27] p-3 text-sm lg:hidden"
+              onClick={()=>setExpanded(!expanded)}>
+              <span className="truncate">{selected.homeTeam.name} – {selected.awayTeam.name}</span>
+              <strong className="shrink-0 text-rose-300">{expanded?'Tutup':'Ganti laga'}</strong>
+            </button>
+            <nav id="jadwal"
               aria-label="Jadwal pertandingan"
-              className="max-h-[45vh] overflow-y-auto rounded-2xl border border-[#2A2D38] bg-[#14161C] lg:sticky lg:top-5 lg:max-h-[calc(100vh-40px)]"
+              className={(expanded?'block ':'hidden lg:block ')+'max-h-[45vh] overflow-y-auto rounded-2xl border border-[#2A2D38] bg-[#14161C] lg:sticky lg:top-5 lg:max-h-[calc(100vh-40px)]'}
             >
               {days.map(([day, list]) => (
                 <div key={day}>
@@ -166,7 +175,8 @@ export default function Home() {
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold text-white">{m.homeTeam.shortName || m.homeTeam.name}</span>
                           <span className="block truncate text-sm font-semibold text-white">{m.awayTeam.shortName || m.awayTeam.name}</span>
-                          {league === 'ALL' && (
+                          {saved[m.id] && <span className="text-xs text-emerald-300">Sudah dianalisis</span>}
+                          {league === 'ALL'  && (
                             <span className="mt-0.5 block truncate text-xs text-zinc-400">{m.competition?.name || m.competition?.code}</span>
                           )}
                         </span>
@@ -176,8 +186,9 @@ export default function Home() {
                 </div>
               ))}
             </nav>
-            <section id="laga" aria-label="Laga terpilih" className="min-w-0 scroll-mt-4">
-              <MatchCard key={selected.id} match={selected} leagueCode={selected.competition?.code || league} />
+            <section id="laga" tabIndex={-1} aria-label="Laga terpilih" className="min-w-0 scroll-mt-4">
+              <MatchCard key={selected.id} match={selected} saved={saved[selected.id]}
+                onSave={value=>setSaved(old=>({...old,[selected.id]:value}))} leagueCode={selected.competition?.code || league} />
             </section>
           </div>
         )}

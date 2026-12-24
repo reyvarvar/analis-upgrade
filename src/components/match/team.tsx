@@ -18,6 +18,8 @@ export function TeamCrest({
 
   if (src && !imgError) {
     return (
+      // Provider crests come from multiple domains and may be missing.
+      // eslint-disable-next-line @next/next/no-img-element
       <img
         src={src}
         alt={name}
