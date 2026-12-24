@@ -11,7 +11,7 @@ async function sandbox(t) {
 }
 const local = {
   match: { kickoff: '2099-01-01' },
-  analysis: { poisson: { overUnder: { over25: 52 } }, bestValue: [] },
+  analysis: { poisson: { overUnder: { over25: 52 } } },
 };
 test('Persistent cap survives parallel runs', async (t) => {
   const dir = await sandbox(t);

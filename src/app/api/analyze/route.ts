@@ -12,7 +12,6 @@ import {
 } from '@/lib/api/oddsApi';
 import { history, estimate } from '@/lib/math/form';
 import { runPoissonModel } from '@/lib/math/poisson';
-import { findBestTarget } from '@/lib/math/valueFinder';
 import type { TeamInfo } from '@/types/match';
 
 const fail = (error: string, status: number) =>
@@ -75,7 +74,6 @@ export async function POST(request: Request) {
     over25: markets?.totals?.over,
     under25: markets?.totals?.under,
   };
-  const bestValue = findBestTarget(poisson, baseline, quotes);
   return Response.json({
     match: {
       matchId: id,
@@ -100,9 +98,7 @@ export async function POST(request: Request) {
       expectedGoals: poisson.expectedGoals,
       poisson,
       odds,
-      bestValue,
       reference: reference(poisson, quotes),
-      decision: bestValue.length ? 'candidate' : odds ? 'skip' : 'no_market',
       baseline: {
         probabilities: baseline.probabilities,
         over25: baseline.overUnder.over25,

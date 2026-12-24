@@ -30,7 +30,6 @@ interface ResponseData {
     modelVersion: string;
     reference?: {market: number[] | null};
     odds?: {markets: {h2h?: {home:number; draw:number; away:number} | null; totals?: {over:number; under:number} | null}} | null;
-    bestValue?: {market:string; odds:number; probability:number}[];
     poisson: {
       probabilities: { homeWin: number; draw: number; awayWin: number };
       overUnder: { over25: number };
@@ -46,12 +45,10 @@ export function record(entries: Entry[], data: ResponseData, now: number) {
     return entries;
   const p = a.poisson.probabilities;
   const quotes = a.odds?.markets;
-  const pick = a.bestValue?.[0];
   return [
     {
       market: a.reference?.market?.slice() ?? null,
       prices: [quotes?.h2h?.home, quotes?.h2h?.draw, quotes?.h2h?.away, quotes?.totals?.over, quotes?.totals?.under].map(v=>v ?? null),
-      candidate: pick ? {market:pick.market, odds:pick.odds, probability:pick.probability} : null,
       id: m.matchId,
       league: m.leagueCode,
       teams: m.homeTeam + ' – ' + m.awayTeam,

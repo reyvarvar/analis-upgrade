@@ -160,8 +160,6 @@ export async function review(
       over25: a.poisson.overUnder.over25,
     },
     baseline: a.baseline,
-    decision: a.decision,
-    candidate: a.bestValue[0] ?? null,
   };
   if (mode === 'preview') return input;
   const hash = createHash('sha256')

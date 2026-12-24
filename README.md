@@ -72,9 +72,9 @@ Model lama (baseline) memakai hingga 10 laga dan smoothing setara 5 laga rata-ra
 
 Gunakan Node 22.18+ dan jalankan `npm run backtest -- musim1.json musim2.json`. Satu file per liga per musim, termasuk laga awal untuk riwayat. Format berupa array baris `[["2026-08-21","Tim A","Tim B",3,0]]` atau JSON musim dari [OpenFootball](https://github.com/openfootball/football.json). Pakai nama tim konsisten. Set TRACE_DATE ke tanggal YYYY-MM-DD untuk detail. Data dengan tanggal yang sama tidak saling digunakan. Skor lebih rendah lebih baik untuk log loss, Brier 1X2 dan Brier Over 2,5. Jika harga tidak tersedia, pengujian hanya mengukur prediksi skor dan hasil.
 
-## Seleksi pasar eksperimental
+## Seleksi pasar khusus backtest
 
-Hanya 1X2 dan total 2,5 dari bookmaker yang cocok, maksimal 90 menit sejak pembaruan. Kedua model harus mencapai 55%, selisih model maksimal 10 poin persentase dan peluang terendah minimal 3 poin di atas 100/odds. Urutkan dengan EV (%) = peluang terendah (%) × odds − 100. Maksimal satu kandidat, jika tidak ada tampilkan Lewati. Dua model memakai data yang sama, sehingga kesepakatan bukan bukti independen. Ambang eksperimental ini tidak menjamin keuntungan.
+Hanya 1X2 dan total 2,5 dari bookmaker yang cocok, maksimal 90 menit sejak pembaruan. Kedua model harus mencapai 55%, selisih model maksimal 10 poin persentase dan peluang terendah minimal 3 poin di atas 100/odds. Urutkan dengan EV (%) = peluang terendah (%) × odds − 100. Perhitungan kandidat hanya berjalan di backtest. Jurnal lama tetap bisa diimpor. Dua model memakai data yang sama, sehingga kesepakatan bukan bukti independen. Ambang eksperimental ini tidak menjamin keuntungan.
 
 ## Tombol Analisis DeepSeek
 
@@ -142,4 +142,4 @@ Kolom combined adalah Elo sebelumnya, trained adalah regresi, pooled adalah mode
 | O/U 2,5 benar | 834 | 827 | 835 |
 | Brier Over 2,5 | 0,2439 | 0,2425 | 0,2393 |
 
-Simulasi harga penutupan satu unit per kandidat, bukan prediksi penghasilan. Aturan lama menghasilkan −0,79 unit untuk 299 kandidat. Mengganti model tanpa mengubah ambang menghasilkan −3,30 unit untuk 139 kandidat (74 benar). Perbaikan kualitas probabilitas tidak membuktikan berkurangnya kerugian. Panel simulasi ditutup secara default.
+Simulasi harga penutupan satu unit per kandidat, bukan prediksi penghasilan. Aturan lama menghasilkan −0,79 unit untuk 299 kandidat. Mengganti model tanpa mengubah ambang menghasilkan −3,30 unit untuk 139 kandidat (74 benar). Perbaikan kualitas probabilitas tidak membuktikan berkurangnya kerugian.

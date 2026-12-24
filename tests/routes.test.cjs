@@ -58,11 +58,8 @@ test('Concurrent requests share league and odds. Reject 3.5 as 2.5', async () =>
     assert.equal(x.form.home.last5.results, 'LWLWL');
     assert.equal(x.form.away.last10.results, 'WLWLWLWLWL');
     assert.equal(x.form.home.last10.gf, 15);
-    assert.ok(
-      x.bestValue.every((p) =>
-        ['homeWin', 'awayWin', 'draw'].includes(p.market),
-      ),
-    );
+    for (const key of ['bestValue', 'candidate', 'decision'])
+      assert.equal(Object.hasOwn(x, key), false);
     assert.ok(
       Math.abs(
         Object.values(x.poisson.probabilities).reduce((a, b) => a + b) - 100,
@@ -89,16 +86,16 @@ test('Wrong kickoff has no odds, valid 2.5 survives on legacy endpoint', async (
     2.5,
   );
 });
-test('Stale prices cannot produce a candidate', async () => {
+test('Stale prices are excluded', async () => {
   const { analysis } = await (await analyze('BL1')).json();
   assert.equal(analysis.modelVersion,'elo-v2');
-  assert.equal(analysis.decision, 'no_market');
+  assert.equal(Object.hasOwn(analysis, 'decision'), false);
   assert.equal(analysis.odds, null);
 });
 test('Rate limits do not fabricate results', async () => {
   const { analysis } = await (await analyze('FL1')).json();
   assert.equal(analysis.odds, null);
-  assert.deepEqual(analysis.bestValue, []);
+  assert.equal(Object.hasOwn(analysis, 'bestValue'), false);
   assert.equal((await analyze('CL')).status, 503);
   assert.equal((await analyze('PL')).status, 200);
 });

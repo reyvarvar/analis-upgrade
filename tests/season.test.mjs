@@ -62,6 +62,9 @@ test('Record first pre-match forecast only and evaluate the matching league', ()
   const t = Date.parse(m.kickoff);
   assert.equal(record([], data, t).length, 0);
   const rows = record([], data, t - 100);
+  assert.equal(Object.hasOwn(rows[0], 'candidate'), false);
+  const legacy = {...rows[0], candidate: {market:'draw', odds:3, probability:35}};
+  assert.deepEqual(validateEntries([legacy]), [legacy]);
   assert.equal(record(rows, data, t - 10), rows);
   const r = { id: 4, kickoff: m.kickoff, h: 2, a: 1 };
   assert.equal(report(settle(rows, 'SA', [r])).n, 0);

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
-import type { PoissonAnalysis, TargetPick } from '@/types/match';
+import type { PoissonAnalysis } from '@/types/match';
 
 interface Window {
   played: number;
@@ -30,14 +30,12 @@ export interface Analysis {
       totals: { over: number; under: number } | null;
     };
   } | null;
-  bestValue: TargetPick[];
   reference: {
     market: number[] | null;
     marketOver: number | null;
     probabilities: Probabilities | null;
     over25: number | null;
   };
-  decision: 'candidate' | 'skip' | 'no_market';
   baseline: { probabilities: Probabilities; over25: number };
 }
 
@@ -227,16 +225,6 @@ export function AnalysisView({
             {Object.entries(a.odds?.updatedAt ?? {}).map(([k,t])=><span className="block" key={k}>Odds {k==="h2h"?"1X2":"2,5"} diperbarui {new Date(t).toLocaleString("id-ID")}</span>)}
           </p>
         </Details>
-        {a.bestValue[0] && (
-          <Details title="Kandidat simulasi, uji historis masih rugi">
-            <p>
-              {a.bestValue[0].marketDisplay}: model {pct(a.bestValue[0].probability)}, odds {price(a.bestValue[0].odds)}.
-            </p>
-            <p className="mt-2 text-xs text-zinc-400">
-              Simulasi Premier League 2022/23 hingga 21 Desember 2026 dengan rating musim lalu menghasilkan 87 dari 172 pilihan benar dan rugi 13,28 unit.
-            </p>
-          </Details>
-        )}
       </div>
     </div>
   );
