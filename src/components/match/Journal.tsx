@@ -1,14 +1,24 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   type Entry,
   readEntries,
   saveEntries,
   settle,
-  report, paired, validateEntries,
+  report,
+  paired,
+  validateEntries,
 } from '@/lib/journal';
 
+const control =
+  'min-h-11 max-w-full rounded-xl border border-[#343744] bg-[#1C1F27] px-4 py-2 text-sm font-semibold text-zinc-100 hover:bg-[#292D39] disabled:cursor-not-allowed disabled:opacity-50';
+
+function decimal(value: number | null, digits: number) {
+  return value === null ? '–' : value.toFixed(digits).replace('.', ',');
+}
+
 export function Journal() {
+  const fileInput = useRef<HTMLInputElement>(null);
   const [now, setNow] = useState(Date.now);
   const [items, setItems] = useState<Entry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -100,10 +110,10 @@ export function Journal() {
         Hanya prediksi pertama sebelum kickoff, maksimal 500 di browser ini.
         Hasil reguler musim berjalan diperiksa per liga tanpa AI.
       </p>
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label="Versi model"
-          className="max-w-full bg-zinc-800 rounded p-2"
+          className={control}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         >
@@ -113,18 +123,30 @@ export function Journal() {
           ))}
         </select>
         <button
-          className="bg-rose-700 rounded p-2 disabled:opacity-50"
+          className={control}
+          type="button"
           disabled={busy || !leagues.length}
           onClick={update}
         >
           {busy ? 'Memeriksa…' : 'Periksa hasil (' + leagues.length + ' liga)'}
         </button>
-        <button className="rounded bg-zinc-800 p-2" onClick={download} disabled={!items.length}>Ekspor JSON</button>
-        <label className="max-w-full">Impor JSON
-          <input type="file" accept=".json" className="block max-w-full" onChange={e=>{
-            const file=e.target.files?.[0]; e.target.value=''; if(file) void restore(file);
-          }}/>
-        </label>
+        <button type="button" className={control} onClick={download} disabled={!items.length}>
+          Ekspor JSON
+        </button>
+        <button type="button" className={control} onClick={() => fileInput.current?.click()}>
+          Impor JSON
+        </button>
+        <input
+          hidden
+          ref={fileInput}
+          type="file"
+          accept=".json,application/json"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) void restore(file);
+          }}
+        />
       </div>
       <p role="status" className="my-2 text-zinc-300">
         {message}
@@ -132,20 +154,36 @@ export function Journal() {
       {stats.n > 0 ? (
         <p className="my-3">
           Benar 1X2 {stats.hits}/{stats.n} (
-          {((100 * stats.hits) / stats.n).toFixed(1)}%) · Keyakinan rata-rata{' '}
-          {stats.confidence?.toFixed(1)}% · Benar O/U 2,5 {stats.overHits}/
-          {stats.n} · Brier 1X2 {stats.brier?.toFixed(3)} (lebih kecil lebih
+          {decimal((100 * stats.hits) / stats.n, 1)}%) · Keyakinan rata-rata{' '}
+          {decimal(stats.confidence, 1)}% · Benar O/U 2,5 {stats.overHits}/
+          {stats.n} · Brier 1X2 {decimal(stats.brier, 3)} (lebih kecil lebih
           baik)
         </p>
       ) : (
         <p>Belum ada skor akhir.</p>
       )}
-      {pair.model.n < 100 && <p className="my-3 text-amber-300">Baru {pair.model.n} laga selesai dengan odds lengkap 1X2. Sampel di bawah 100 laga masih kecil.</p>}
-      {pair.model.n > 0 && <table className="w-full text-left tabular-nums">
-        <caption>{pair.model.n} laga yang sama · makin kecil makin baik</caption>
-        <thead><tr><th>Sumber</th><th>Log loss</th><th>Brier</th></tr></thead>
-        <tbody>{[pair.model,pair.market].map((r,i)=><tr key={i}><td>{i?'Pasar':'Model'}</td><td>{r.logLoss?.toFixed(4)}</td><td>{r.brier?.toFixed(4)}</td></tr>)}</tbody>
-      </table>}
+      {stats.n > 0 && pair.model.n < 100 && (
+        <p className="my-3 text-amber-300">
+          Baru {pair.model.n} laga selesai dengan odds lengkap 1X2. Sampel di bawah 100 laga masih kecil.
+        </p>
+      )}
+      {pair.model.n > 0 && (
+        <table className="w-full text-left tabular-nums">
+          <caption>{pair.model.n} laga yang sama · makin kecil makin baik</caption>
+          <thead>
+            <tr><th>Sumber</th><th>Log loss</th><th>Brier</th></tr>
+          </thead>
+          <tbody>
+            {[pair.model, pair.market].map((r, i) => (
+              <tr key={i}>
+                <td>{i ? 'Pasar' : 'Model'}</td>
+                <td>{decimal(r.logLoss, 4)}</td>
+                <td>{decimal(r.brier, 4)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <div className="mt-3 max-h-60 overflow-auto">
         {rows.map((e) => (
           <div
@@ -156,8 +194,8 @@ export function Journal() {
               {new Date(e.kickoff).toLocaleDateString('id-ID')} · {e.teams}
             </span>
             <span className="tabular-nums">
-              1/X/2 {e.probabilities.map((v) => v.toFixed(1) + '%').join(' / ')}{' '}
-              · Over 2,5 {e.over.toFixed(1)}% ·{' '}
+              1/X/2 {e.probabilities.map((v) => decimal(v, 1) + '%').join(' / ')}{' '}
+              · Over 2,5 {decimal(e.over, 1)}% ·{' '}
               {e.result ? e.result.h + '–' + e.result.a : 'Menunggu'}
             </span>
           </div>
