@@ -113,6 +113,7 @@ export function parseOddsData(odds: OddsResponse) {
     awayTeam: odds.away_team,
     commenceTime: odds.commence_time,
     bookmaker: bookmaker.title,
+    updatedAt: {} as { h2h?:string; totals?:string },
     markets: {
       h2h: null as { home: number; draw: number; away: number } | null,
       totals: null as { over: number; under: number; line: number } | null,
@@ -137,6 +138,7 @@ export function parseOddsData(odds: OddsResponse) {
       draw &&
       [home, away, draw].every((o) => Number.isFinite(o.price) && o.price > 1)
     ) {
+      result.updatedAt.h2h = h2hMarket.last_update || bookmaker.last_update;
       result.markets.h2h = {
         home: home.price,
         draw: draw.price,
@@ -161,6 +163,7 @@ export function parseOddsData(odds: OddsResponse) {
       under &&
       [over, under].every((o) => Number.isFinite(o.price) && o.price > 1)
     ) {
+      result.updatedAt.totals = totalsMarket.last_update || bookmaker.last_update;
       result.markets.totals = {
         over: over.price,
         under: under.price,

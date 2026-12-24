@@ -24,6 +24,7 @@ export interface Analysis {
   form: { home: Form; away: Form };
   poisson: PoissonAnalysis;
   odds: {
+    updatedAt?: {h2h?: string; totals?: string};
     markets: {
       h2h: { home: number; draw: number; away: number } | null;
       totals: { over: number; under: number } | null;
@@ -223,6 +224,7 @@ export function AnalysisView({
           </div>
           <p className="mt-3 text-xs text-zinc-400">
             {a.dataSource}. {a.oddsSource}. Model memakai {a.priorMatches} laga musim ini.
+            {Object.entries(a.odds?.updatedAt ?? {}).map(([k,t])=><span className="block" key={k}>Odds {k==="h2h"?"1X2":"2,5"} diperbarui {new Date(t).toLocaleString("id-ID")}</span>)}
           </p>
         </Details>
         {a.bestValue[0] && (
