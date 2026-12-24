@@ -1,48 +1,16 @@
+import {
+  predictSeason,
+  seasonYear,
+  adjustedGoals,
+} from '../src/lib/math/seasonModel.ts';
+import fit from '../src/lib/math/pl.json' with { type: 'json' };
 import { reference } from '../src/lib/math/market.ts';
 import { findBestTarget } from '../src/lib/math/valueFinder.ts';
 import { ratedGoals } from '../src/lib/math/ratings.ts';
 // Node >=22.18. Each input file must describe one season and competition.
-import { readFileSync } from 'node:fs';
+import { season } from './season.mjs';
 import { estimate, history } from '../src/lib/math/form.ts';
 import { runPoissonModel } from '../src/lib/math/poisson.ts';
-
-function season(path) {
-  const raw = JSON.parse(readFileSync(path, 'utf8'));
-  const teams = new Map();
-  function team(name) {
-    if (typeof name !== 'string' || !name.trim()) throw Error('Missing team');
-    if (!teams.has(name)) teams.set(name, teams.size + 1);
-    return { id: teams.get(name), name };
-  }
-  const rows = Array.isArray(raw)
-    ? raw
-    : raw.matches
-        .filter((m) => m.score?.ft)
-        .map((m) => [m.date, m.team1, m.team2, ...m.score.ft]);
-  const seen = new Set();
-  return rows.map(([date, h, a, x, y, odds, cards], id) => {
-    const key = JSON.stringify([date, h, a]);
-    if (
-      seen.has(key) ||
-      h === a ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      new Date(date).toISOString().slice(0, 10) !== date ||
-      ![x, y].every((n) => Number.isInteger(n) && n >= 0)
-    )
-      throw Error('Invalid match ' + key);
-    seen.add(key);
-    return {
-      id,
-      utcDate: date,
-      odds,
-      cards,
-      homeTeam: team(h),
-      awayTeam: team(a),
-      score: { fullTime: { home: x, away: y } },
-      status: 'FINISHED',
-    };
-  });
-}
 
 function score(rows) {
   const avg = (fn) =>
@@ -89,6 +57,18 @@ for (const file of files) {
       return last.cards?.[last.homeTeam.id === id ? 'HR' : 'AR'];
     });
     const variants = { baseline: base, combined: ratedGoals(prior, fixture) };
+    const projection =
+      process.env.LEAGUE === 'PL'
+        ? predictSeason(prior, fixture, variants.combined, fit)
+        : null;
+    if (
+      process.env.LEAGUE === 'PL' &&
+      seasonYear(match.utcDate) > fit.trainedThrough &&
+      fit.seasons[seasonYear(match.utcDate) - 1]
+    )
+      variants.trained = projection ?? variants.combined;
+    if (variants.trained)
+      variants.pooled = adjustedGoals(variants.combined, projection);
     const models = {};
     for (const [label, e] of Object.entries(variants)) {
       const model = runPoissonModel(e.homeGoals, e.awayGoals);
