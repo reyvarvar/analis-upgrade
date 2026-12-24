@@ -40,3 +40,9 @@ Hanya 1X2 dan total 2,5 dari bookmaker yang cocok, maksimal 90 menit sejak pemba
 Jalankan server di port 3000. Di terminal kedua, gunakan `npm run review -- PL 123 preview` dengan ID pertandingan asli dari /api/matches?league=PL. Preview tetap memanggil analisis olahraga biasa. Untuk AI, isi DEEPSEEK_API_KEY dan atur DEEPSEEK_REQUEST_LIMIT=5 di .env.local lalu jalankan `npm run review -- PL 123 deepseek`. Hasil muncul di terminal. Tidak ada endpoint AI publik. Jangan masukkan key ke Git.
 
 Batas kumulatif lokal 0–500 percobaan dalam folder .local-analysis/usage/deepseek, termasuk percobaan gagal. Simpan folder tersebut. Input JSON maksimum 4800 byte dan output maksimum 350 token, tanpa thinking. Cadangan konservatif $0,006 per percobaan pada tarif Flash Desember 2026. Ini pembatas jumlah panggilan, bukan jaminan tagihan. Folder lain, reset, perubahan harga dan pemakaian orang lain tidak tercakup. Cache satu jam untuk input identik. Ringkasan AI tidak memengaruhi angka atau keputusan.
+
+## Riset pemain opsional
+
+Mode `npm run review -- PL 123 gemini` meminta Gemini 3.5 Flash-Lite mencari berita melalui Google Search. Mode `npm run review -- PL 123 dual` juga mengirim potongan teks berita ke DeepSeek bersama statistik. Tautan sumber ada di keluaran terminal. Jika Gemini tidak mengembalikan sumber, proses berhenti. Periksa tanggal dan isi sumber sendiri. Kutipan belum menjamin akurasi setiap klaim. Data tersebut hanya untuk ulasan dan tidak dipakai dalam backtest maupun penilaian otomatis.
+
+Aktifkan hanya jika proyek Gemini API memiliki akses Search dan anggaran tersendiri. Isi GEMINI_API_KEY serta GEMINI_REQUEST_LIMIT=1 untuk percobaan pertama (maksimal 10 permintaan lokal). Satu permintaan dapat menjalankan beberapa pencarian. Mode ini tidak termasuk dalam batas DeepSeek. Biarkan nol bila ragu. Kedua API diuji dengan respons simulasi, tanpa kredensial aktif.
