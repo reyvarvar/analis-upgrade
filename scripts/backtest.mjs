@@ -6,7 +6,7 @@ import {
 import fit from '../src/lib/math/pl.json' with { type: 'json' };
 import { reference } from '../src/lib/math/market.ts';
 import { findBestTarget } from '../src/lib/math/valueFinder.ts';
-import { ratedGoals } from '../src/lib/math/ratings.ts';
+import { ratedGoals, finalRatings } from '../src/lib/math/ratings.ts';
 // Node >=22.18. Each input file must describe one season and competition.
 import { season } from './season.mjs';
 import { estimate, history } from '../src/lib/math/form.ts';
@@ -31,10 +31,20 @@ function score(rows) {
 }
 
 const files = process.argv.slice(2);
+const teams = new Map();
+const carry = files[0] === '--previous';
+let last = carry ? season(files.splice(0,2)[1], teams) : null;
+const aggregate = {};
 if (!files.length)
   throw Error('Provide season JSON files, one per competition and season');
 for (const file of files) {
-  const games = season(file);
+  const games = season(file, teams);
+  const year = seasonYear(games[0].utcDate);
+  if (last && (seasonYear(last[0].utcDate) !== year - 1 ||
+      last.some(g => g.utcDate >= games[0].utcDate)))
+    throw Error('Expected consecutive seasons, oldest first');
+  const previous = last ? finalRatings(history(last, {id:-1, utcDate: games[0].utcDate})) : null;
+  if (carry) last = games;
   const results = {};
   const picks = [];
   const legacy = [];
@@ -57,7 +67,7 @@ for (const file of files) {
       );
       return last.cards?.[last.homeTeam.id === id ? 'HR' : 'AR'];
     });
-    const variants = { baseline: base, combined: ratedGoals(prior, fixture) };
+    const variants = { baseline: base, combined: ratedGoals(prior, fixture, undefined, undefined, previous) };
     const projection =
       process.env.LEAGUE === 'PL'
         ? predictSeason(prior, fixture, variants.combined, fit)
@@ -151,6 +161,7 @@ for (const file of files) {
       }
     }
   }
+  for (const [k, rows] of Object.entries(results)) (aggregate[k] ??= []).push(...rows);
   if (priced) {
     console.log(
       'Priced',
@@ -188,3 +199,5 @@ for (const file of files) {
     Object.fromEntries(Object.entries(results).map(([k, v]) => [k, score(v)])),
   );
 }
+
+console.log('Aggregate', JSON.stringify(Object.fromEntries(Object.entries(aggregate).map(([k,rows])=>[k,score(rows)]))));

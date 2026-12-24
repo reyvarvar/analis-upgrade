@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
-export function season(path) {
+import { club } from '../src/lib/math/seasonModel.ts';
+export function season(path, teams = new Map()) {
   const raw = JSON.parse(readFileSync(path, 'utf8'));
-  const teams = new Map();
+
   function team(name) {
     if (typeof name !== 'string' || !name.trim()) throw Error('Missing team');
-    if (!teams.has(name)) teams.set(name, teams.size + 1);
-    return { id: teams.get(name), name };
+    const key = club(name);
+    if (!teams.has(key)) teams.set(key, teams.size + 1);
+    return { id: teams.get(key), name };
   }
   const rows = Array.isArray(raw)
     ? raw
